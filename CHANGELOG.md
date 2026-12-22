@@ -2,7 +2,7 @@
 
 このプロジェクトの主な変更点を記録します。バージョン番号は [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
-## [Unreleased]
+## [1.7.1] - 2026-12-22
 
 ### 修正
 - 読み取り専用（デモ）モードの案内帯に「システム詳細」へのリンク（https://monou.jp）を復活。リンク先は設定 `DEMO_INFO_URL` で変更・非表示にできます。

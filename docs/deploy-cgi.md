@@ -12,7 +12,7 @@
 
 ## 1. ファイルをアップロードする
 
-最新リリース（[v1.7.0 の ZIP](https://github.com/monou-jp/MaintainView-OSS/archive/refs/tags/v1.7.0.zip)／[リリース一覧](https://github.com/monou-jp/MaintainView-OSS/releases)）を展開し、
+最新リリース（[v1.7.1 の ZIP](https://github.com/monou-jp/MaintainView-OSS/archive/refs/tags/v1.7.1.zip)／[リリース一覧](https://github.com/monou-jp/MaintainView-OSS/releases)）を展開し、
 ドメインの公開ディレクトリ（例: `public_html/portal.example.com/`）にアップロードします。
 
 ```
