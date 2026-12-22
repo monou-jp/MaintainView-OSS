@@ -1,0 +1,38 @@
+# MaintainView: Apache / LiteSpeed 用の設定（レンタルサーバーの CGI で動かす場合）
+#
+# - すべてのリクエストを index.py に渡します。データベースや設定ファイルへの
+#   直接アクセスはアプリ側で 404 になります。
+# - サーバーが .py を CGI として実行しない場合は、index.py を index.cgi にコピーし、
+#   下記の "index.py" をすべて "index.cgi" に書き換えてください。
+# - 詳しくは docs/deploy-cgi.md を参照してください。
+
+DirectoryIndex index.py
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    # Authorization ヘッダーを CGI に渡す（将来の API 用）
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{REQUEST_URI} !^/index\.py(/|$)
+    RewriteRule ^(.*)$ index.py/$1 [QSA,L]
+</IfModule>
+
+# mod_rewrite が無効な環境でも機密ファイルを直接配信しないための保険
+<FilesMatch "\.(db|sqlite|sqlite3|db-journal|py|pyc|md|txt|toml|cfg|ini|log|example)$|^(secret_key|\..*)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+<Files "index.py">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</Files>

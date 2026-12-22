@@ -1,0 +1,4 @@
+# レンタルサーバーの CGI は CRLF のスクリプトを実行できないため、テキストは常に LF で扱う
+* text=auto eol=lf
+*.png binary
+*.jpg binary

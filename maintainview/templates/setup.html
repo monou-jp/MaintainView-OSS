@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+{% block title %}初期セットアップ - 保守ポータル{% endblock %}
+{% block content_noauth %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card p-4">
+            <h3 class="text-center mb-3">初期セットアップ</h3>
+            <p class="text-muted small">
+                管理者アカウントがまだ登録されていません。最初の管理者のメールアドレスとパスワードを設定してください。
+                この画面は管理者が1人も登録されていない間だけ表示されます。
+            </p>
+            {% if error %}
+            <div class="alert alert-danger" role="alert">{{ error }}</div>
+            {% endif %}
+            <form action="/setup" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="mb-3">
+                    <label class="form-label" for="setup_email">管理者メールアドレス</label>
+                    <input type="email" id="setup_email" name="email" class="form-control" value="{{ email }}" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="setup_password">パスワード</label>
+                    <input type="password" id="setup_password" name="password" class="form-control" autocomplete="new-password" minlength="8" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="setup_password_confirm">パスワード（確認）</label>
+                    <input type="password" id="setup_password_confirm" name="password_confirm" class="form-control" autocomplete="new-password" minlength="8" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">管理者を作成して開始</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

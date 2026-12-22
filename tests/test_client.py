@@ -1,5 +1,5 @@
 import pytest
-from models import Site, MaintenanceLog, Request
+from maintainview.models import Site, MaintenanceLog, Request
 
 def test_client_access_own_data(auth_client, client_factory, client_user_factory):
     """クライアントが自分のデータにアクセスでき、他人のデータにはアクセスできないことを確認"""
@@ -60,6 +60,6 @@ def test_client_log_visibility(auth_client, client_factory, client_user_factory)
     
     auth_client.login(user.email, 'password')
     
-    res = auth_client.app.get(f'/client/sites/{site.id}/logs')
+    res = auth_client.app.get(f'/client/sites/{site.id}/logs?month=2026-01')
     assert "Visible Log" in res.text
     assert "Hidden Log" not in res.text

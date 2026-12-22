@@ -25,7 +25,7 @@ def test_login_inactive_user(auth_client, admin_user):
 def test_logout(auth_client, admin_user):
     """ログアウトができることを確認"""
     auth_client.login(admin_user.email, 'password')
-    res = auth_client.app.get('/logout')
+    res = auth_client.post_with_csrf('/logout')
     assert res.status_code == 302
     assert res.headers['Location'].endswith('/login')
     

@@ -1,6 +1,6 @@
 import pytest
-import settings
-from models import Client
+from maintainview import settings
+from maintainview.models import Client
 
 def test_read_only_mode_blocks_post(auth_client, admin_user):
     """READ_ONLY_MODEが有効なとき、POSTリクエストがブロックされることを確認"""

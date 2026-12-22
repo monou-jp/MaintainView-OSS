@@ -441,7 +441,7 @@
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">どのようなサーバーで動きますか？</div>
-                        <div class="faq-a">Python 3.7以降が動作する環境であれば動作します。また、日本の多くのレンタルサーバー（エックスサーバー、さくらのレンタルサーバ等）のCGI環境での動作も確認・サポートしています。</div>
+                        <div class="faq-a">Python 3.9以降が動作する環境であれば動作します。また、日本の多くのレンタルサーバー（エックスサーバー、さくらのレンタルサーバ等）のCGI環境での動作も確認・サポートしています。</div>
                     </div>
                     <div class="faq-item">
                         <div class="faq-q">自社専用にカスタマイズしたいのですが。</div>
@@ -464,10 +464,12 @@
                         <pre><code># 依存パッケージのインストール
 pip install -r requirements.txt
 
-# settings.py で SECRET_KEY などを設定</code></pre>
+# 開発用サーバーを起動（http://localhost:8080）
+python index.py
+# 初回アクセス時の画面で管理者アカウントを作成します</code></pre>
                         <div class="alert alert-warning py-3 px-3 small mt-3 border-0 shadow-sm">
                             <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                            <strong>CGI環境（共有サーバー等）の場合：</strong> <code>settings.py</code> の <code>IS_CGI = True</code> に設定するだけで、面倒なサーバー構成なしに即座に動作します。
+                            <strong>CGI環境（共有サーバー等）の場合：</strong> ファイル一式をアップロードするだけで自動的にCGIモードで動作します（同梱の <code>.htaccess</code> を使用）。詳しくは <a href="https://github.com/monou-jp/MaintainView-OSS/blob/main/docs/deploy-cgi.md">CGI設置ガイド</a> を参照してください。
                         </div>
                     </div>
                     <div class="mb-5">
@@ -502,7 +504,7 @@ pip install -r requirements.txt
                         <div class="card bg-white border-0 shadow-sm p-4 mb-4 rounded-4">
                             <h5 class="fw-bold mb-4 border-bottom pb-2">動作要件</h5>
                             <ul class="check-list small mb-0">
-                                <li><strong>Python 3.7+</strong> (3.11+推奨)</li>
+                                <li><strong>Python 3.9+</strong> (3.11+推奨)</li>
                                 <li><strong>Bottle</strong> (軽量WSGIフレームワーク)</li>
                                 <li><strong>Peewee</strong> (ORM / SQLite3)</li>
                                 <li><strong>Jinja2</strong> (テンプレートエンジン)</li>

@@ -1,0 +1,8 @@
+# このディレクトリ（データベース・アップロードファイル・秘密鍵）は Web から直接参照させない
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

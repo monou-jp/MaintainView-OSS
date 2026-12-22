@@ -1,5 +1,5 @@
 import pytest
-from models import Client, User, Site, MaintenanceLog, LogTemplate
+from maintainview.models import Client, User, Site, MaintenanceLog, LogTemplate
 
 def test_client_crud(auth_client, admin_user):
     """クライアントの作成・編集ができることを確認"""
@@ -135,6 +135,6 @@ def test_settings_update(auth_client, admin_user):
     })
     assert res.status_code == 302
     
-    from utils import get_display_labels, get_app_settings
+    from maintainview.utils import get_display_labels, get_app_settings
     assert get_display_labels()['label_log'] == 'Custom Log Label'
     assert get_app_settings()['show_contract_info'] is False

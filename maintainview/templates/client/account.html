@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+{% block title %}アカウント設定 - 保守ポータル{% endblock %}
+{% block content %}
+<h3 class="mb-4">アカウント設定</h3>
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header fw-bold">ログイン情報</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">メールアドレス</dt>
+                    <dd class="col-sm-8">{{ current_user.email }}</dd>
+                    <dt class="col-sm-4">所属</dt>
+                    <dd class="col-sm-8">{{ current_user.client.display_name }}</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header fw-bold">パスワード変更</div>
+            <div class="card-body">
+                <form method="post" action="/client/account">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="current_password">現在のパスワード</label>
+                        <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password">新しいパスワード（{{ password_min_length }}文字以上）</label>
+                        <input type="password" id="new_password" name="new_password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="new_password_confirm">新しいパスワード（確認）</label>
+                        <input type="password" id="new_password_confirm" name="new_password_confirm" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">パスワードを変更する</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

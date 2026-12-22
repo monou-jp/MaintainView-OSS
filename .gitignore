@@ -14,7 +14,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
 lib64/
 parts/
 sdist/
@@ -206,5 +205,11 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# MaintainView 実行時データ
 maintenance.db
-data/uploads/*
+data/*
+!data/.htaccess
+!data/README.md
+local_settings.py
+# 共有サーバー向けにライブラリを同梱する場合 (pip install -t lib)
+lib/
