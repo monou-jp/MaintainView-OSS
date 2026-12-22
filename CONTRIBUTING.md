@@ -50,3 +50,10 @@ python -m pytest --cov=maintainview   # カバレッジ
 1. `main` からブランチを作成
 2. テストを追加・更新し、`python -m pytest` が通ることを確認
 3. 変更の目的と確認方法を記載して Pull Request を作成
+
+## リリース手順（メンテナ向け）
+
+1. `maintainview/__init__.py` の `__version__` と `CHANGELOG.md` を更新
+2. ZIP ダウンロードのリンク（`docs/index.html` と `docs/deploy-cgi.md` の `archive/refs/tags/vX.Y.Z.zip`）を新しいバージョンに変更
+3. `main` にプッシュし、GitHub Actions のテストが通ることを確認
+4. `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z` でタグを作成し、GitHub でリリースを作成
