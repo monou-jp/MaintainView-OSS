@@ -1,64 +1,55 @@
 {% extends "layout.html" %}
-
-{% block title %}新規依頼 - 保守ポータル{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}新しい{{ labels.label_request }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">新規依頼・相談</h1>
-</div>
+{{ ui.page_header('新しい' ~ labels.label_request, '内容を確認のうえ、担当者からこの画面でご返信します。', [(labels.label_request, '/client/requests')]) }}
 
 {% if error %}
-<div class="alert alert-danger" role="alert">{{ error }}</div>
+<div class="alert alert-danger d-flex gap-2 align-items-start" role="alert"><i class="bi bi-exclamation-circle-fill"></i><div>{{ error }}</div></div>
 {% endif %}
-<div class="card">
-    <div class="card-body">
-        <form action="/client/requests/new" method="post" enctype="multipart/form-data">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            
-            <div class="mb-3">
-                <label for="site_id" class="form-label">対象サイト <span class="badge bg-danger">必須</span></label>
-                <select name="site_id" id="site_id" class="form-select" required>
-                    <option value="all">全体 / 不明</option>
-                    {% for site in sites %}
-                    <option value="{{ site.id }}" {% if values.site_id == site.id|string %}selected{% endif %}>{{ site.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label for="subject" class="form-label">件名 <span class="badge bg-danger">必須</span></label>
-                <input type="text" class="form-control" id="subject" name="subject" value="{{ values.subject or '' }}" maxlength="255" required placeholder="例：テキストの修正依頼">
-            </div>
 
-            <div class="mb-3">
-                <label for="file" class="form-label">ファイルを添付 (任意)</label>
-                <input type="file" name="file" id="file" class="form-control">
-            </div>
-            
-            <div class="mb-3">
-                <label for="priority" class="form-label">緊急度</label>
-                <div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="priority" id="p_normal" value="normal" {% if values.priority != 'high' %}checked{% endif %}>
-                        <label class="form-check-label" for="p_normal">通常</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="priority" id="p_high" value="high" {% if values.priority == 'high' %}checked{% endif %}>
-                        <label class="form-check-label" for="p_high"><span class="text-danger fw-bold">急ぎ</span></label>
+<form action="/client/requests/new" method="post" enctype="multipart/form-data" data-unsaved-warning>
+    {{ ui.csrf() }}
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-7">
+                    <label for="site_id" class="form-label">対象サイト{{ ui.req() }}</label>
+                    <select name="site_id" id="site_id" class="form-select" required>
+                        <option value="all">全体・わからない</option>
+                        {% for site in sites %}
+                        <option value="{{ site.id }}" {% if values.site_id == site.id|string %}selected{% endif %}>{{ site.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <span class="form-label d-block">緊急度</span>
+                    <div class="btn-group w-100" role="group" aria-label="緊急度">
+                        <input type="radio" class="btn-check" name="priority" id="p_normal" value="normal" {% if values.priority != 'high' %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="p_normal">通常</label>
+                        <input type="radio" class="btn-check" name="priority" id="p_high" value="high" {% if values.priority == 'high' %}checked{% endif %}>
+                        <label class="btn btn-outline-danger" for="p_high"><i class="bi bi-lightning-charge-fill"></i>急ぎ</label>
                     </div>
                 </div>
             </div>
-            
             <div class="mb-3">
-                <label for="body" class="form-label">内容 <span class="badge bg-danger">必須</span></label>
-                <textarea class="form-control" id="body" name="body" rows="8" required placeholder="依頼内容を具体的に記入してください。">{{ values.body or '' }}</textarea>
+                <label for="subject" class="form-label">件名{{ ui.req() }}</label>
+                <input type="text" class="form-control" id="subject" name="subject" value="{{ values.subject or '' }}" maxlength="255" required placeholder="例: トップページの文言修正のお願い">
             </div>
-            
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary px-4">送信する</button>
-                <a href="/client/requests" class="btn btn-outline-secondary ms-2">キャンセル</a>
+            <div class="mb-3">
+                <label for="body" class="form-label">内容{{ ui.req() }}</label>
+                <textarea class="form-control" id="body" name="body" rows="8" required placeholder="対象のページURL・修正したい箇所・希望の時期などをご記入ください。">{{ values.body or '' }}</textarea>
             </div>
-        </form>
+            <div>
+                <label for="file" class="form-label">ファイルを添付{{ ui.req(True) }}</label>
+                <input type="file" name="file" id="file" class="form-control">
+                <div class="form-text">画面のスクリーンショットや差し替え用の原稿など（最大10MB）。</div>
+            </div>
+        </div>
+        <div class="form-actions">
+            <a href="/client/requests" class="btn btn-light">キャンセル</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i>送信する</button>
+        </div>
     </div>
-</div>
+</form>
 {% endblock %}

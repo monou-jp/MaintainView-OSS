@@ -1,40 +1,47 @@
 {% extends "layout.html" %}
-{% block title %}アカウント設定 - 保守ポータル{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}アカウント設定{% endblock %}
 {% block content %}
-<h3 class="mb-4">アカウント設定</h3>
-<div class="row">
-    <div class="col-lg-6">
-        <div class="card mb-4">
-            <div class="card-header fw-bold">ログイン情報</div>
+{{ ui.page_header('アカウント設定') }}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header"><h2><i class="bi bi-person"></i>ログイン情報</h2></div>
             <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">メールアドレス</dt>
-                    <dd class="col-sm-8">{{ current_user.email }}</dd>
-                    <dt class="col-sm-4">所属</dt>
-                    <dd class="col-sm-8">{{ current_user.client.display_name }}</dd>
+                <dl class="dl-grid">
+                    <dt>メールアドレス</dt><dd class="text-break">{{ current_user.email }}</dd>
+                    <dt>ご所属</dt><dd>{{ current_user.client.display_name }}</dd>
+                    <dt>最終ログイン</dt><dd class="tabular">{{ format_datetime(current_user.last_login_at) or '—' }}</dd>
                 </dl>
+                <p class="small text-muted mt-3 mb-0">メールアドレスの変更は担当者にご連絡ください。</p>
             </div>
         </div>
+    </div>
+    <div class="col-lg-7">
         <div class="card">
-            <div class="card-header fw-bold">パスワード変更</div>
-            <div class="card-body">
-                <form method="post" action="/client/account">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="card-header"><h2><i class="bi bi-key"></i>パスワード変更</h2></div>
+            <form method="post" action="/client/account">
+                {{ ui.csrf() }}
+                <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label" for="current_password">現在のパスワード</label>
                         <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="new_password">新しいパスワード（{{ password_min_length }}文字以上）</label>
-                        <input type="password" id="new_password" name="new_password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                        <label class="form-label" for="new_password">新しいパスワード</label>
+                        <input type="password" id="new_password" name="new_password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required aria-describedby="npHelp">
+                        <div id="npHelp" class="form-text">{{ password_min_length }}文字以上。他のサービスと同じパスワードは避けてください。</div>
                     </div>
-                    <div class="mb-3">
+                    <div>
                         <label class="form-label" for="new_password_confirm">新しいパスワード（確認）</label>
                         <input type="password" id="new_password_confirm" name="new_password_confirm" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
                     </div>
+                </div>
+                <div class="form-actions">
                     <button type="submit" class="btn btn-primary">パスワードを変更する</button>
-                </form>
-            </div>
+                </div>
+            </form>
         </div>
     </div>
 </div>

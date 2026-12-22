@@ -1,0 +1,19 @@
+{# 保守ログのタイムライン表示。logs と show_site（任意）を受け取る #}
+<ol class="timeline timeline-first">
+    {% for log in logs %}
+    <li class="timeline-item{{ ' important' if log.is_important }}">
+        <div class="timeline-date">
+            <span class="day">{{ log.performed_at.month }}/{{ log.performed_at.day }}</span>{{ log.performed_at.year }}
+        </div>
+        <div class="timeline-body">
+            <h3 class="timeline-title h6">{{ log.summary }}</h3>
+            <div class="item-meta">
+                <span class="badge-soft tone-neutral">{{ log.category }}</span>
+                {% if log.is_important %}<span class="badge-soft tone-danger"><i class="bi bi-star-fill"></i>重要</span>{% endif %}
+                {% if show_site %}<span><i class="bi bi-globe2"></i> {{ log.site.name }}</span>{% endif %}
+            </div>
+            {% if log.details %}<div class="timeline-details">{{ log.details | nl2br }}</div>{% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ol>

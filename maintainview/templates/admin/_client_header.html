@@ -1,0 +1,27 @@
+{# クライアント詳細の共通ヘッダー（client, tab が必要） #}
+{% import "_macros.html" as ui with context %}
+<nav aria-label="パンくずリスト">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/admin/clients">クライアント</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ client.display_name }}</li>
+    </ol>
+</nav>
+<div class="entity-header">
+    <span class="entity-icon tone-primary"><i class="bi bi-building"></i></span>
+    <div class="flex-grow-1 min-w-0">
+        <h1 class="d-flex align-items-center gap-2 flex-wrap">{{ client.display_name }} {{ ui.active_badge(client.is_active) }}</h1>
+        <div class="entity-meta">
+            {% if client.name != client.display_name %}<span>管理名: {{ client.name }}</span>{% endif %}
+            <span>登録日: {{ format_date(client.created_at) }}</span>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a href="/admin/reports/monthly/{{ client.id }}" class="btn btn-light"><i class="bi bi-file-earmark-bar-graph"></i>{{ labels.label_monthly_report }}</a>
+        <a href="/admin/clients/{{ client.id }}/edit" class="btn btn-light"><i class="bi bi-pencil"></i>編集</a>
+    </div>
+</div>
+<div class="tabs" role="tablist">
+    <a href="/admin/clients/{{ client.id }}" class="{{ 'active' if tab == 'overview' }}"><i class="bi bi-grid"></i>概要・サイト</a>
+    <a href="/admin/clients/{{ client.id }}/users" class="{{ 'active' if tab == 'users' }}"><i class="bi bi-people"></i>ログインユーザー<span class="count">{{ client.users.count() }}</span></a>
+    <a href="/admin/requests?client_id={{ client.id }}"><i class="bi bi-inbox"></i>{{ labels.label_request }}<span class="count">{{ client.requests.count() }}</span></a>
+</div>

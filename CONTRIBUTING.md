@@ -41,6 +41,7 @@ python -m pytest --cov=maintainview   # カバレッジ
 - 状態を変更する処理は必ず POST にし、最初に `check_csrf_token()` を呼んでください。
 - クライアント画面でレコードを取得するときは、`get_own_site()` / `get_own_request()` などで所属クライアントを必ず確認してください。
 - テンプレートでは `|safe` を使わないでください（改行は `|nl2br`、URL の `href` は `|safe_url`）。
+- 画面は `layout.html` を継承し、見出し・バッジ・空の状態などは `_macros.html` の部品（`ui.page_header` など）を使ってください。スタイルは `maintainview/static/app.css` に追加します。
 - 新しいテーブルは `models.ALL_MODELS` に追加すると起動時に自動作成されます。既存テーブルへの列追加は、既存の利用者のためにマイグレーション手順を用意してください。
 - 変更内容は `CHANGELOG.md` に追記してください。
 

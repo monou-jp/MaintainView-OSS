@@ -1,39 +1,54 @@
 {% extends "layout.html" %}
-{% block title %}{% if client %}クライアント編集{% else %}新規クライアント{% endif %} - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ 'クライアントの編集' if client else 'クライアントの登録' }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/clients">クライアント一覧</a></li>
-    <li class="breadcrumb-item active">{% if client %}編集{% else %}新規{% endif %}</li>
-  </ol>
-</nav>
+{% if client %}
+{{ ui.page_header('クライアントの編集', None, [('クライアント', '/admin/clients'), (client.display_name, '/admin/clients/' ~ client.id)]) }}
+{% else %}
+{{ ui.page_header('クライアントの登録', '登録後に、サイトとログイン用ユーザーを追加できます。', [('クライアント', '/admin/clients')]) }}
+{% endif %}
 
-<div class="card p-4">
-    <form action="{% if client %}/admin/clients/{{ client.id }}{% else %}/admin/clients/new{% endif %}" method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">正式名称</label>
-                <input type="text" name="name" class="form-control" value="{{ client.name if client else '' }}" required>
+<form action="{{ '/admin/clients/' ~ client.id ~ '/edit' if client else '/admin/clients/new' }}" method="post" data-unsaved-warning>
+    {{ ui.csrf() }}
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
+            <div class="form-section">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="display_name">表示名{{ ui.req() }}</label>
+                        <input type="text" id="display_name" name="display_name" class="form-control" value="{{ client.display_name if client else '' }}" required autofocus>
+                        <div class="form-text">クライアントの画面やレポートに表示されます（例: 株式会社サンプル）。</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="name">管理名{{ ui.req() }}</label>
+                        <input type="text" id="name" name="name" class="form-control" value="{{ client.name if client else '' }}" required>
+                        <div class="form-text">社内で使う呼び名（例: サンプル社・A案件）。</div>
+                    </div>
+                </div>
             </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">表示名 (クライアント画面用)</label>
-                <input type="text" name="display_name" class="form-control" value="{{ client.display_name if client else '' }}" required>
+            <div class="form-section">
+                <div class="mb-3">
+                    <label class="form-label" for="client_memo">クライアント向けメモ{{ ui.req(True) }}</label>
+                    <textarea id="client_memo" name="client_memo" class="form-control" rows="3" placeholder="例: 担当: 山田 / 緊急連絡先: 03-xxxx-xxxx">{{ client.client_memo if client and client.client_memo else '' }}</textarea>
+                    <div class="form-text">クライアントのホーム画面に表示されます。</div>
+                </div>
+                <div>
+                    <label class="form-label" for="internal_memo"><i class="bi bi-lock"></i> 社内メモ{{ ui.req(True) }}</label>
+                    <textarea id="internal_memo" name="internal_memo" class="form-control" rows="3">{{ client.internal_memo if client and client.internal_memo else '' }}</textarea>
+                    <div class="form-text">管理者だけが閲覧できます。</div>
+                </div>
+            </div>
+            <div class="form-section">
+                <label class="switch-card">
+                    <input class="form-check-input" type="checkbox" role="switch" name="is_active" {% if not client or client.is_active %}checked{% endif %}>
+                    <span><span class="title">契約中（有効）</span><span class="desc">オフにすると、このクライアントのユーザーはログインできなくなります。</span></span>
+                </label>
             </div>
         </div>
-        <div class="mb-3">
-            <label class="form-label">クライアント向けメモ</label>
-            <textarea name="client_memo" class="form-control" rows="3">{{ client.client_memo if client else '' }}</textarea>
+        <div class="form-actions">
+            <a href="{{ '/admin/clients/' ~ client.id if client else '/admin/clients' }}" class="btn btn-light">キャンセル</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>{{ '保存する' if client else '登録する' }}</button>
         </div>
-        <div class="mb-3">
-            <label class="form-label">内部用メモ</label>
-            <textarea name="internal_memo" class="form-control" rows="3">{{ client.internal_memo if client else '' }}</textarea>
-        </div>
-        <div class="mb-3 form-check">
-            <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {% if not client or client.is_active %}checked{% endif %}>
-            <label class="form-check-label" for="isActive">有効</label>
-        </div>
-        <button type="submit" class="btn btn-primary">保存</button>
-    </form>
-</div>
+    </div>
+</form>
 {% endblock %}

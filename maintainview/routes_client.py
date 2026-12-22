@@ -81,17 +81,21 @@ def client_dashboard():
         & (MaintenanceLog.performed_at <= end_date)
     ).order_by(MaintenanceLog.performed_at.desc())
 
+    sites = list(Site.select().where((Site.client == client) & (Site.is_active == True)).order_by(Site.name))  # noqa: E712
     alerts = []
-    for site in Site.select().where((Site.client == client) & (Site.is_active == True)):  # noqa: E712
+    for site in sites:
         domain_alert = get_alert_level(site.domain_expire_date)
         ssl_alert = get_alert_level(site.ssl_expire_date)
         if domain_alert in ('warning', 'danger') or ssl_alert in ('warning', 'danger'):
             alerts.append({'site': site, 'domain_alert': domain_alert, 'ssl_alert': ssl_alert})
 
     notices = _active_notices(Notice.select().join(Site).where(Site.client == client))
+    open_requests = (Request.select().where((Request.client == client) & (Request.status != 'done'))
+                     .order_by(Request.updated_at.desc()).limit(5))
 
     ctx = get_common_context('client_dashboard')
-    ctx.update({'logs': logs, 'alerts': alerts, 'notices': notices, 'client': client})
+    ctx.update({'logs': logs, 'alerts': alerts, 'notices': notices, 'client': client, 'sites': sites,
+                'open_requests': open_requests, 'month_label': f"{start_date.year}年{start_date.month}月"})
     return ctx
 
 
@@ -225,7 +229,7 @@ def client_request_new():
     user = get_current_user()
     sites = Site.select().where((Site.client == user.client) & (Site.is_active == True))  # noqa: E712
     error = None
-    values = {}
+    values = {'site_id': request.query.get('site_id', '')}
 
     if request.method == 'POST':
         check_csrf_token()

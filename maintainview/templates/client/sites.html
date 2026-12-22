@@ -1,32 +1,34 @@
 {% extends "layout.html" %}
-{% block title %}サイト一覧 - {{ current_user.client.display_name }}{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}サイト{% endblock %}
 {% block content %}
-<h2 class="mb-4">管理サイト一覧</h2>
+{{ ui.page_header('サイト', '保守をご契約いただいているサイトの一覧です。') }}
 
-<div class="row">
+{% if sites %}
+<div class="row g-3">
     {% for site in sites %}
-    <div class="col-md-6 mb-4">
-        <div class="card h-100">
+    <div class="col-md-6 col-xl-4">
+        <a href="/client/sites/{{ site.id }}" class="card site-card">
             <div class="card-body">
-                <h5 class="card-title">{{ site.name }}</h5>
-                <p class="card-text small text-muted"><i class="bi bi-link-45deg"></i> {{ site.url }}</p>
-                <div class="mb-3">
-                    {% if app_settings.show_domain_expire %}
-                    <span class="badge bg-{{ get_alert_level(site.domain_expire_date) }} me-1">{{ labels.label_domain_expire }}: {{ format_date(site.domain_expire_date) }}</span>
-                    {% endif %}
-                    {% if app_settings.show_ssl_expire %}
-                    <span class="badge bg-{{ get_alert_level(site.ssl_expire_date) }}">{{ labels.label_ssl_expire }}: {{ format_date(site.ssl_expire_date) }}</span>
-                    {% endif %}
+                <div class="d-flex gap-3 align-items-start">
+                    <span class="entity-icon tone-info" style="width:44px;height:44px;font-size:1.2rem;"><i class="bi bi-globe2"></i></span>
+                    <div class="min-w-0">
+                        <h2 class="site-name">{{ site.name }}</h2>
+                        {% if site.url %}<div class="site-url">{{ site.url }}</div>{% endif %}
+                    </div>
                 </div>
-                <div class="d-flex justify-content-between">
-                    <a href="/client/sites/{{ site.id }}" class="btn btn-primary">詳細を見る</a>
-                    {% if app_settings.show_maintenance_log %}
-                    <a href="/client/sites/{{ site.id }}/logs" class="btn btn-outline-info">履歴</a>
-                    {% endif %}
+                {% if app_settings.show_domain_expire or app_settings.show_ssl_expire %}
+                <div class="site-status">
+                    {% if app_settings.show_domain_expire %}<div><span class="lbl">{{ labels.label_domain_expire }}</span>{{ ui.expiry(site.domain_expire_date) }}</div>{% endif %}
+                    {% if app_settings.show_ssl_expire %}<div><span class="lbl">{{ labels.label_ssl_expire }}</span>{{ ui.expiry(site.ssl_expire_date) }}</div>{% endif %}
                 </div>
+                {% endif %}
             </div>
-        </div>
+        </a>
     </div>
     {% endfor %}
 </div>
+{% else %}
+<div class="card">{{ ui.empty_state('globe2', '登録されているサイトはありません', '担当者にお問い合わせください。') }}</div>
+{% endif %}
 {% endblock %}

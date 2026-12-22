@@ -1,56 +1,46 @@
 {% extends "layout.html" %}
-{% block title %}注意事項 - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_next_plan }}・{{ labels.label_caution }} - {{ site.name }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/sites">サイト一覧</a></li>
-    <li class="breadcrumb-item active">{{ site.name }} 注意事項</li>
-  </ol>
-</nav>
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>{{ site.name }} 注意事項・次回予定</h2>
-    <a href="/admin/sites/{{ site.id }}/notices/new" class="btn btn-primary">追加</a>
-</div>
+{% include "admin/_site_header.html" %}
 
 <div class="card">
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>タイトル</th>
-                        <th>期間</th>
-                        <th>公開</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for notice in notices %}
-                    <tr>
-                        <td>{{ notice.title }}</td>
-                        <td>
-                            {{ format_date(notice.start_date) }} 〜 {{ format_date(notice.end_date) }}
-                        </td>
-                        <td>
-                            {% if notice.is_visible_to_client %}
-                            <span class="badge bg-success">公開</span>
-                            {% else %}
-                            <span class="badge bg-secondary">非公開</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <a href="/admin/notices/{{ notice.id }}/edit" class="btn btn-sm btn-outline-primary">編集</a>
-                            <form action="/admin/notices/{{ notice.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('このお知らせを削除しますか？');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">削除</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <div class="card-header">
+        <span class="small text-muted">クライアントのホーム画面・サイト画面・月次レポートに、表示期間中だけ掲載されます。</span>
+        <a href="/admin/sites/{{ site.id }}/notices/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i>お知らせを追加</a>
     </div>
+    {% if notices %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>タイトル</th><th>表示期間</th><th>状態</th><th class="text-end">操作</th></tr></thead>
+            <tbody>
+                {% for n in notices %}
+                {% set live = n.is_visible_to_client and (not n.start_date or n.start_date <= today) and (not n.end_date or n.end_date >= today) %}
+                <tr data-href="/admin/notices/{{ n.id }}/edit">
+                    <td>
+                        <span class="cell-title">{{ n.title }}</span>
+                        <div class="cell-sub text-clamp-2">{{ n.body }}</div>
+                    </td>
+                    <td class="tabular text-nowrap small">{{ format_date(n.start_date) or '指定なし' }} 〜 {{ format_date(n.end_date) or '指定なし' }}</td>
+                    <td>
+                        {% if not n.is_visible_to_client %}<span class="badge-soft tone-neutral"><i class="bi bi-eye-slash"></i>非公開</span>
+                        {% elif live %}<span class="badge-soft badge-dot tone-success">掲載中</span>
+                        {% elif n.start_date and n.start_date > today %}<span class="badge-soft tone-info">掲載予定</span>
+                        {% else %}<span class="badge-soft tone-neutral">掲載終了</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="/admin/notices/{{ n.id }}/edit" class="btn btn-sm btn-ghost btn-icon" title="編集" aria-label="編集"><i class="bi bi-pencil"></i></a>
+                            {{ ui.post_button('/admin/notices/' ~ n.id ~ '/delete', '', 'trash', 'btn btn-sm btn-ghost-danger btn-icon', 'このお知らせを削除しますか？', '削除') }}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    {{ ui.empty_state('megaphone', 'お知らせはありません', 'メンテナンス予定や休業日、注意事項などをクライアントに伝えられます。', '/admin/sites/' ~ site.id ~ '/notices/new', 'お知らせを追加') }}
+    {% endif %}
 </div>
 {% endblock %}

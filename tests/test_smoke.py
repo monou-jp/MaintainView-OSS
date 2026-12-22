@@ -16,8 +16,10 @@ def test_all_admin_pages_render(seeded, auth_client):
     site = Site.select().first()
     req = Request.select().first()
     urls = [
-        '/admin/', '/admin/clients', '/admin/clients/new', f'/admin/clients/{c.id}', f'/admin/clients/{c.id}/users',
-        '/admin/sites', '/admin/sites/new', f'/admin/sites/{site.id}', f'/admin/sites/{site.id}/logs',
+        '/admin/', '/admin/clients', '/admin/clients/new', f'/admin/clients/{c.id}', f'/admin/clients/{c.id}/edit',
+        f'/admin/clients/{c.id}/users', '/admin/sites', '/admin/sites/new', f'/admin/sites/new?client_id={c.id}',
+        f'/admin/sites/{site.id}', f'/admin/sites/{site.id}/edit', f'/admin/sites/{site.id}/logs',
+        '/admin/logs', '/admin/logs?month=2026-01&q=x', '/admin/logs/new', f'/admin/logs/new?site_id={site.id}',
         f'/admin/sites/{site.id}/logs/new', f'/admin/logs/{MaintenanceLog.select().first().id}/edit',
         f'/admin/sites/{site.id}/notices', f'/admin/sites/{site.id}/notices/new',
         f'/admin/notices/{Notice.select().first().id}/edit', f'/admin/sites/{site.id}/files',
@@ -38,7 +40,8 @@ def test_all_client_pages_render(seeded, auth_client):
     urls = [
         '/client/', '/client/sites', f'/client/sites/{site.id}', f'/client/sites/{site.id}/files',
         f'/client/sites/{site.id}/logs', '/client/logs', '/client/reports/monthly', '/client/reports/monthly/print',
-        '/client/requests', '/client/requests/new', f'/client/requests/{req.id}', '/client/account',
+        '/client/requests', '/client/requests/new', f'/client/requests/new?site_id={site.id}',
+        f'/client/requests/{req.id}', '/client/account',
     ]
     for url in urls:
         res = auth_client.app.get(url)

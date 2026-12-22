@@ -1,229 +1,152 @@
 {% extends "layout.html" %}
-
-{% block title %}システム設定 - 保守ポータル{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}システム設定{% endblock %}
 {% block content %}
-<div class="row">
-    <div class="col-md-10 mx-auto">
-        <h3 class="mb-4">システム設定</h3>
-        
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            
-            <div class="card mb-4">
-                <div class="card-header fw-bold">表示項目のON/OFF (クライアント画面)</div>
-                <div class="card-body">
-                    <p class="text-muted mb-4 small">チェックを外すと、クライアント画面から該当機能・項目が非表示になり、アクセスも制限されます。管理者は引き続き利用可能です。</p>
-                    
-                    <div class="row row-cols-1 row-cols-md-2 g-3">
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_contract_info" id="show_contract_info" {% if app_settings.show_contract_info %}checked{% endif %}>
-                                <label class="form-check-label" for="show_contract_info">契約情報（契約種別・期間）</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_renewal_date" id="show_renewal_date" {% if app_settings.show_renewal_date %}checked{% endif %}>
-                                <label class="form-check-label" for="show_renewal_date">更新予定日</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_domain_expire" id="show_domain_expire" {% if app_settings.show_domain_expire %}checked{% endif %}>
-                                <label class="form-check-label" for="show_domain_expire">ドメイン期限</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_ssl_expire" id="show_ssl_expire" {% if app_settings.show_ssl_expire %}checked{% endif %}>
-                                <label class="form-check-label" for="show_ssl_expire">安全証明書(SSL)期限</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_notice" id="show_notice" {% if app_settings.show_notice %}checked{% endif %}>
-                                <label class="form-check-label" for="show_notice">次回予定・注意事項</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_maintenance_log" id="show_maintenance_log" {% if app_settings.show_maintenance_log %}checked{% endif %}>
-                                <label class="form-check-label" for="show_maintenance_log">保守ログ</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_monthly_report" id="show_monthly_report" {% if app_settings.show_monthly_report %}checked{% endif %}>
-                                <label class="form-check-label" for="show_monthly_report">月次レポート</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_requests" id="show_requests" {% if app_settings.show_requests %}checked{% endif %}>
-                                <label class="form-check-label" for="show_requests">依頼（メッセージ）機能</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_files" id="show_files" {% if app_settings.show_files %}checked{% endif %}>
-                                <label class="form-check-label" for="show_files">資料・ファイル共有</label>
-                            </div>
-                        </div>
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="show_top_cards" id="show_top_cards" {% if app_settings.show_top_cards %}checked{% endif %}>
-                                <label class="form-check-label" for="show_top_cards">トップ画面のカード表示</label>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="card mb-4">
-                <div class="card-header fw-bold">表示文言（ラベル）の上書き</div>
-                <div class="card-body">
-                    <p class="text-muted mb-4 small">表示名を変更したい場合に記入してください。空欄の場合はデフォルト値が使用されます。</p>
-                    
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label small">「保守ログ」の呼称</label>
-                            <input type="text" name="label_log" class="form-control" value="{{ display_labels.label_log }}" placeholder="{{ default_labels.label_log }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「作業報告」の呼称</label>
-                            <input type="text" name="label_report" class="form-control" value="{{ display_labels.label_report }}" placeholder="{{ default_labels.label_report }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「次回予定」の呼称</label>
-                            <input type="text" name="label_next_plan" class="form-control" value="{{ display_labels.label_next_plan }}" placeholder="{{ default_labels.label_next_plan }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「注意事項」の呼称</label>
-                            <input type="text" name="label_caution" class="form-control" value="{{ display_labels.label_caution }}" placeholder="{{ default_labels.label_caution }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「契約情報」の呼称</label>
-                            <input type="text" name="label_contract_info" class="form-control" value="{{ display_labels.label_contract_info }}" placeholder="{{ default_labels.label_contract_info }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「更新予定日」の呼称</label>
-                            <input type="text" name="label_renewal_date" class="form-control" value="{{ display_labels.label_renewal_date }}" placeholder="{{ default_labels.label_renewal_date }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「ドメイン期限」の呼称</label>
-                            <input type="text" name="label_domain_expire" class="form-control" value="{{ display_labels.label_domain_expire }}" placeholder="{{ default_labels.label_domain_expire }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「SSL期限」の呼称</label>
-                            <input type="text" name="label_ssl_expire" class="form-control" value="{{ display_labels.label_ssl_expire }}" placeholder="{{ default_labels.label_ssl_expire }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「月次レポート」の呼称</label>
-                            <input type="text" name="label_monthly_report" class="form-control" value="{{ display_labels.label_monthly_report }}" placeholder="{{ default_labels.label_monthly_report }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「依頼」の呼称</label>
-                            <input type="text" name="label_request" class="form-control" value="{{ display_labels.label_request }}" placeholder="{{ default_labels.label_request }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small">「資料・ファイル」の呼称</label>
-                            <input type="text" name="label_files" class="form-control" value="{{ display_labels.label_files }}" placeholder="{{ default_labels.label_files }}">
-                        </div>
-                    </div>
+{{ ui.page_header('システム設定', 'クライアント画面の表示内容と、管理者アカウントを設定します。') }}
 
-                    <h6 class="mt-4 mb-3 border-bottom pb-2">依頼ステータス</h6>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label small">新規（受付済み）</label>
-                            <input type="text" name="status_new" class="form-control" value="{{ display_labels.status_new }}" placeholder="{{ default_labels.status_new }}">
+{% set switches = [
+    ('show_top_cards', 'ホーム画面のサマリー', 'クライアントのホーム画面に作業・お知らせ・期限のカードを表示'),
+    ('show_maintenance_log', labels.label_log, '作業履歴の一覧と、ホーム画面の今月の作業'),
+    ('show_monthly_report', labels.label_monthly_report, '月ごとの作業報告書（印刷・PDF保存可）'),
+    ('show_notice', labels.label_next_plan ~ '・' ~ labels.label_caution, 'お知らせの表示'),
+    ('show_requests', labels.label_request ~ '機能', 'クライアントからの依頼・問い合わせの送信'),
+    ('show_files', labels.label_files, '共有ファイルの閲覧・ダウンロード'),
+    ('show_contract_info', labels.label_contract_info, '契約種別・契約期間'),
+    ('show_renewal_date', labels.label_renewal_date, 'サイトの次回更新日'),
+    ('show_domain_expire', labels.label_domain_expire, 'ドメインの有効期限と警告'),
+    ('show_ssl_expire', labels.label_ssl_expire, 'SSL証明書の有効期限と警告'),
+] %}
+{% set label_fields = [
+    ('label_log', '「保守ログ」'), ('label_report', '「作業報告」（メニュー名）'), ('label_monthly_report', '「月次レポート」'),
+    ('label_next_plan', '「次回予定」'), ('label_caution', '「注意事項」'), ('label_request', '「依頼」'),
+    ('label_files', '「資料・ファイル」'), ('label_contract_info', '「契約情報」'), ('label_renewal_date', '「更新予定日」'),
+    ('label_domain_expire', '「ドメイン期限」'), ('label_ssl_expire', '「SSL期限」'),
+] %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form method="post" action="/admin/settings" data-unsaved-warning>
+            {{ ui.csrf() }}
+            <div class="card mb-4">
+                <div class="card-header"><h2><i class="bi bi-window"></i>ポータル</h2></div>
+                <div class="card-body">
+                    <label class="form-label" for="label_portal_name">ポータル名</label>
+                    <input type="text" id="label_portal_name" name="label_portal_name" class="form-control" value="{{ display_labels.label_portal_name }}" placeholder="{{ default_labels.label_portal_name }}" maxlength="100">
+                    <div class="form-text">画面左上・ログイン画面・ブラウザのタブに表示されます（例: ○○制作 保守サポート）。</div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h2><i class="bi bi-toggles"></i>クライアント画面に表示する項目</h2></div>
+                <div class="card-body">
+                    <p class="small text-muted">オフにした項目は、クライアントの画面から非表示になり、URLを直接入力してもアクセスできなくなります。管理者の画面には影響しません。</p>
+                    <div class="row g-2">
+                        {% for key, title, desc in switches %}
+                        <div class="col-md-6">
+                            <label class="switch-card">
+                                <input class="form-check-input" type="checkbox" role="switch" name="{{ key }}" {% if app_settings[key] %}checked{% endif %}>
+                                <span><span class="title">{{ title }}</span><span class="desc">{{ desc }}</span></span>
+                            </label>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">対応中</label>
-                            <input type="text" name="status_in_progress" class="form-control" value="{{ display_labels.status_in_progress }}" placeholder="{{ default_labels.status_in_progress }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">完了</label>
-                            <input type="text" name="status_done" class="form-control" value="{{ display_labels.status_done }}" placeholder="{{ default_labels.status_done }}">
-                        </div>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
-            
-            <div class="d-flex justify-content-end mb-5">
-                <button type="submit" class="btn btn-primary px-5 btn-lg">設定を保存する</button>
+
+            <div class="card mb-4">
+                <div class="card-header"><h2><i class="bi bi-fonts"></i>表示する言葉</h2></div>
+                <div class="card-body">
+                    <p class="small text-muted">自社やクライアントに合わせて呼び方を変えられます。空欄にして保存すると初期値に戻ります。</p>
+                    <div class="row g-3">
+                        {% for key, title in label_fields %}
+                        <div class="col-md-6">
+                            <label class="form-label small" for="{{ key }}">{{ title }}の呼び方</label>
+                            <input type="text" id="{{ key }}" name="{{ key }}" class="form-control form-control-sm" value="{{ display_labels[key] if display_labels[key] != default_labels[key] else '' }}" placeholder="{{ default_labels[key] }}" maxlength="100">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-section-title mt-4 mb-2 small">{{ labels.label_request }}の状態</div>
+                    <div class="row g-3">
+                        {% for key in ['status_new', 'status_in_progress', 'status_done'] %}
+                        <div class="col-md-4">
+                            <label class="form-label small" for="{{ key }}">{{ default_labels[key] }}</label>
+                            <input type="text" id="{{ key }}" name="{{ key }}" class="form-control form-control-sm" value="{{ display_labels[key] if display_labels[key] != default_labels[key] else '' }}" placeholder="{{ default_labels[key] }}" maxlength="100">
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>表示設定を保存する</button>
+                </div>
             </div>
         </form>
+    </div>
 
+    <div class="col-xl-4" id="account">
         <div class="card mb-4">
-            <div class="card-header fw-bold">管理者アカウント</div>
-            <div class="card-body">
-                <table class="table table-sm align-middle">
-                    <thead><tr><th>メールアドレス</th><th>最終ログイン</th><th>状態</th><th></th></tr></thead>
-                    <tbody>
-                        {% for admin in admins %}
-                        <tr>
-                            <td>{{ admin.email }}{% if admin.id == current_user.id %} <span class="badge bg-secondary">自分</span>{% endif %}</td>
-                            <td class="small text-muted">{{ admin.last_login_at.strftime('%Y-%m-%d %H:%M') if admin.last_login_at else '-' }}</td>
-                            <td>{% if admin.is_active %}<span class="badge bg-success">有効</span>{% else %}<span class="badge bg-secondary">無効</span>{% endif %}</td>
-                            <td class="text-end">
-                                {% if admin.id != current_user.id %}
-                                <form method="POST" class="d-inline">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <input type="hidden" name="action" value="toggle_admin">
-                                    <input type="hidden" name="user_id" value="{{ admin.id }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ '無効にする' if admin.is_active else '有効にする' }}</button>
-                                </form>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                <form method="POST" class="row g-2 align-items-end">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="action" value="add_admin">
-                    <div class="col-md-5">
-                        <label class="form-label small">追加する管理者のメールアドレス</label>
-                        <input type="email" name="email" class="form-control" autocomplete="off" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small">初期パスワード（{{ password_min_length }}文字以上）</label>
-                        <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
-                    </div>
-                    <div class="col-md-3">
-                        <button type="submit" class="btn btn-outline-primary w-100">管理者を追加</button>
-                    </div>
-                </form>
+            <div class="card-header"><h2><i class="bi bi-shield-lock"></i>管理者</h2></div>
+            <ul class="item-list">
+                {% for admin in admins %}
+                <li class="align-items-center">
+                    <span class="avatar">{{ admin.email[:1]|upper }}</span>
+                    <span class="item-main">
+                        <span class="d-block fw-semibold text-truncate">{{ admin.email }}{% if admin.id == current_user.id %} <span class="badge-soft tone-primary">あなた</span>{% endif %}</span>
+                        <span class="item-meta">最終ログイン: {{ format_datetime(admin.last_login_at) or '未ログイン' }}</span>
+                    </span>
+                    {% if admin.id != current_user.id %}
+                    {% if not admin.is_active %}{{ ui.active_badge(False) }}{% endif %}
+                    <form method="post" action="/admin/settings" {% if admin.is_active %}data-confirm="{{ admin.email }} をログインできない状態にしますか？"{% endif %}>
+                        {{ ui.csrf() }}
+                        <input type="hidden" name="action" value="toggle_admin">
+                        <input type="hidden" name="user_id" value="{{ admin.id }}">
+                        <button type="submit" class="btn btn-sm {{ 'btn-ghost' if admin.is_active else 'btn-light' }}">{{ '無効にする' if admin.is_active else '有効にする' }}</button>
+                    </form>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer">
+                <details>
+                    <summary class="small fw-bold" style="cursor:pointer;"><i class="bi bi-person-plus"></i> 管理者を追加</summary>
+                    <form method="post" action="/admin/settings" class="mt-3">
+                        {{ ui.csrf() }}
+                        <input type="hidden" name="action" value="add_admin">
+                        <div class="mb-2">
+                            <label class="form-label small" for="admin_email">メールアドレス</label>
+                            <input type="email" id="admin_email" name="email" class="form-control form-control-sm" autocomplete="off" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="admin_password">初期パスワード（{{ password_min_length }}文字以上）</label>
+                            <input type="password" id="admin_password" name="password" class="form-control form-control-sm" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary w-100">追加する</button>
+                    </form>
+                </details>
             </div>
         </div>
 
-        <div class="card border-danger mb-5">
-            <div class="card-header bg-danger text-white fw-bold">パスワード変更（ログイン中の管理者）</div>
-            <div class="card-body">
-                <p class="small text-muted">変更すると、他の端末でのログイン状態は解除されます。</p>
-                <form method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="action" value="change_password">
-                    <div class="row g-2 align-items-end">
-                        <div class="col-md-4">
-                            <label class="form-label small">現在のパスワード</label>
-                            <input type="password" name="current_password" class="form-control" autocomplete="current-password" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">新しいパスワード（{{ password_min_length }}文字以上）</label>
-                            <input type="password" name="new_password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">新しいパスワード（確認）</label>
-                            <input type="password" name="new_password_confirm" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
-                        </div>
-                        <div class="col-12 text-end">
-                            <button type="submit" class="btn btn-danger">パスワードを変更する</button>
-                        </div>
+        <div class="card">
+            <div class="card-header"><h2><i class="bi bi-key"></i>パスワード変更</h2></div>
+            <form method="post" action="/admin/settings">
+                {{ ui.csrf() }}
+                <input type="hidden" name="action" value="change_password">
+                <div class="card-body">
+                    <p class="small text-muted">変更すると、他の端末でのログイン状態は解除されます。</p>
+                    <div class="mb-2">
+                        <label class="form-label small" for="current_password">現在のパスワード</label>
+                        <input type="password" id="current_password" name="current_password" class="form-control form-control-sm" autocomplete="current-password" required>
                     </div>
-                </form>
-            </div>
+                    <div class="mb-2">
+                        <label class="form-label small" for="new_password">新しいパスワード（{{ password_min_length }}文字以上）</label>
+                        <input type="password" id="new_password" name="new_password" class="form-control form-control-sm" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label small" for="new_password_confirm">新しいパスワード（確認）</label>
+                        <input type="password" id="new_password_confirm" name="new_password_confirm" class="form-control form-control-sm" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                    </div>
+                </div>
+                <div class="card-footer text-end"><button type="submit" class="btn btn-sm btn-primary">変更する</button></div>
+            </form>
         </div>
     </div>
 </div>

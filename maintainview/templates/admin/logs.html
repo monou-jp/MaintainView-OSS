@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_log }}{% endblock %}
+{% block content %}
+{% call ui.page_header(labels.label_log, '全サイトの作業記録です（最新200件まで表示）。') %}
+<a href="/admin/logs/new" class="btn btn-primary"><i class="bi bi-plus-lg"></i>{{ labels.label_log }}を記録</a>
+{% endcall %}
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="d-flex flex-wrap gap-2 flex-grow-1" role="search">
+            <select name="client_id" class="form-select form-select-sm" style="max-width: 220px;" aria-label="クライアントで絞り込み" data-autosubmit>
+                <option value="">すべてのクライアント</option>
+                {% for c in clients %}
+                <option value="{{ c.id }}" {% if selected_client_id == c.id|string %}selected{% endif %}>{{ c.display_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="month" name="month" class="form-control form-control-sm" style="max-width: 170px;" value="{{ month }}" aria-label="月で絞り込み" data-autosubmit>
+            <input type="search" name="q" class="form-control form-control-sm" style="max-width: 220px;" placeholder="概要・詳細で検索" value="{{ q }}" aria-label="キーワード">
+            <button type="submit" class="btn btn-sm btn-light"><i class="bi bi-search"></i>検索</button>
+            {% if selected_client_id or month or q %}<a href="/admin/logs" class="btn btn-sm btn-ghost">クリア</a>{% endif %}
+        </form>
+    </div>
+    {% if logs %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>実施日</th><th>概要</th><th>サイト</th><th>カテゴリ</th><th>公開</th></tr></thead>
+            <tbody>
+                {% for log in logs %}
+                <tr data-href="/admin/logs/{{ log.id }}/edit">
+                    <td class="tabular text-nowrap">{{ format_date(log.performed_at) }}</td>
+                    <td>
+                        <a href="/admin/logs/{{ log.id }}/edit" class="cell-title link-plain">{{ log.summary }}</a>
+                        {% if log.is_important %}<span class="badge-soft tone-danger ms-1">重要</span>{% endif %}
+                    </td>
+                    <td>
+                        <a href="/admin/sites/{{ log.site.id }}" class="link-plain">{{ log.site.name }}</a>
+                        <div class="cell-sub">{{ log.site.client.display_name }}</div>
+                    </td>
+                    <td><span class="badge-soft tone-neutral">{{ log.category }}</span></td>
+                    <td>{{ ui.visibility_badge(log.is_visible_to_client) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif selected_client_id or month or q %}
+    {{ ui.empty_state('search', '条件に一致する記録はありません') }}
+    {% else %}
+    {{ ui.empty_state('journal-plus', 'まだ記録がありません', None, '/admin/logs/new', labels.label_log ~ 'を記録') }}
+    {% endif %}
+</div>
+{% endblock %}

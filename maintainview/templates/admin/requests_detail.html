@@ -1,131 +1,86 @@
 {% extends "layout.html" %}
-
-{% block title %}依頼詳細 - 管理者画面{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ request.subject }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/requests">依頼受信箱</a></li>
-    <li class="breadcrumb-item active" aria-current="page">依頼詳細</li>
-  </ol>
-</nav>
+{% call ui.page_header(request.subject, None, [(labels.label_request ~ '受信箱', '/admin/requests')]) %}
+<a href="/admin/requests/{{ request.id }}/create_log" class="btn btn-light"><i class="bi bi-journal-plus"></i>{{ labels.label_log }}を作成</a>
+{% endcall %}
 
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">{{ request.subject }}</h1>
-    <div class="btn-toolbar mb-2 mb-md-0">
-        <a href="/admin/requests/{{ request.id }}/create_log" class="btn btn-success">
-            <i class="bi bi-journal-plus"></i> 保守ログを作成
-        </a>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="card mb-4">
-            <div class="card-header bg-white">
-                <div class="d-flex justify-content-between align-items-center">
-                    <strong>ご依頼内容</strong>
-                    <small class="text-muted">{{ format_date(request.created_at) }}</small>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="thread mb-4">
+            <div class="msg">
+                <span class="avatar flex-shrink-0" aria-hidden="true">{{ request.created_by.email[:1]|upper }}</span>
+                <div class="msg-bubble">
+                    <div class="msg-head"><strong>{{ request.client.display_name }}（{{ request.created_by.email }}）</strong><span>{{ format_datetime(request.created_at) }}</span></div>
+                    <div class="msg-body">{{ request.body }}</div>
+                    {% for f in initial_files %}{{ ui.attachment(f) }} {% endfor %}
                 </div>
             </div>
-            <div class="card-body">
-                <p class="mb-0" style="white-space: pre-wrap;">{{ request.body }}</p>
-                {% if initial_files %}
-                <div class="mt-3 p-2 bg-light border rounded">
-                    <small class="text-muted d-block mb-1">添付ファイル:</small>
-                    {% for f in initial_files %}
-                    <a href="/files/{{ generate_file_token(f.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary mb-1">
-                        <i class="bi bi-file-earmark"></i> {{ f.title }}
-                    </a>
-                    {% endfor %}
+            {% for msg in request.messages.order_by(RequestMessage.created_at) %}
+            <div class="msg {{ 'mine' if msg.author_role == 'admin' }}">
+                <span class="avatar flex-shrink-0 {{ 'tone-primary' if msg.author_role == 'admin' }}" aria-hidden="true">{{ msg.author_user.email[:1]|upper }}</span>
+                <div class="msg-bubble">
+                    <div class="msg-head"><strong>{% if msg.author_role == 'admin' %}制作会社（{{ msg.author_user.email }}）{% else %}{{ request.client.display_name }}（{{ msg.author_user.email }}）{% endif %}</strong><span>{{ format_datetime(msg.created_at) }}</span></div>
+                    <div class="msg-body">{{ msg.body }}</div>
+                    {% if msg.shared_file %}{{ ui.attachment(msg.shared_file) }}{% endif %}
                 </div>
-                {% endif %}
-                <hr>
-                <small class="text-muted">
-                    クライアント: {{ request.client.display_name }} | 
-                    対象: {{ request.site.name if request.site else '全体' }} | 
-                    緊急度: {{ '急ぎ' if request.priority == 'high' else '通常' }}
-                </small>
             </div>
+            {% endfor %}
         </div>
 
-        <h5 class="mb-3">やりとり</h5>
-        {% for msg in request.messages.order_by(RequestMessage.created_at) %}
-        <div class="card mb-3 {% if msg.author_role == 'admin' %}bg-light ms-5 border-primary{% else %}me-5{% endif %}">
-            <div class="card-body py-2">
-                <div class="d-flex justify-content-between mb-1">
-                    <small class="fw-bold">
-                        {% if msg.author_role == 'admin' %}制作会社 ({{ msg.author_user.email }}){% else %}お客様{% endif %}
-                    </small>
-                    <small class="text-muted">{{ format_date(msg.created_at) }}</small>
-                </div>
-                <p class="mb-0" style="white-space: pre-wrap;">{{ msg.body }}</p>
-                {% if msg.shared_file %}
-                <div class="mt-2">
-                    <a href="/files/{{ generate_file_token(msg.shared_file.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-file-earmark"></i> {{ msg.shared_file.title }}
-                    </a>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-        {% endfor %}
-
-        <div class="card mt-4">
-            <div class="card-body">
-                <form action="/admin/requests/{{ request.id }}" method="post" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="action" value="add_message">
-                    <div class="mb-3">
-                        <label for="body" class="form-label fw-bold">クライアントへ返信</label>
-                        <textarea class="form-control" id="body" name="body" rows="3" required placeholder="メッセージを入力してください。"></textarea>
+        <div class="card composer">
+            <div class="card-header"><h2><i class="bi bi-reply"></i>クライアントへ返信</h2></div>
+            <form action="/admin/requests/{{ request.id }}" method="post" enctype="multipart/form-data">
+                {{ ui.csrf() }}
+                <input type="hidden" name="action" value="add_message">
+                <div class="card-body">
+                    <label class="visually-hidden" for="reply_body">返信内容</label>
+                    <textarea class="form-control mb-3" id="reply_body" name="body" rows="4" required placeholder="返信内容を入力してください"></textarea>
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                        <input type="file" name="file" class="form-control form-control-sm" style="max-width: 320px;" aria-label="ファイルを添付">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i>返信する</button>
                     </div>
-                    <div class="mb-3">
-                        <label for="file" class="form-label small">ファイルを添付 (任意)</label>
-                        <input type="file" name="file" id="file" class="form-control form-control-sm">
-                    </div>
-                    <button type="submit" class="btn btn-primary">返信を投稿する</button>
-                </form>
-            </div>
+                    {% if request.status == 'new' %}<div class="form-text mt-2">返信すると状態が「{{ labels.status_in_progress }}」になります。</div>{% endif %}
+                </div>
+            </form>
         </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-lg-4">
         <div class="card mb-4">
-            <div class="card-header bg-primary text-white">状態・内部メモ</div>
-            <div class="card-body">
-                <form action="/admin/requests/{{ request.id }}" method="post">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="action" value="update_status">
-                    
-                    <div class="mb-3">
-                        <label for="status" class="form-label small">対応状態</label>
-                        <select name="status" id="status" class="form-select form-select-sm">
-                            <option value="new" {% if request.status == 'new' %}selected{% endif %}>{{ labels.status_new }}</option>
-                            <option value="in_progress" {% if request.status == 'in_progress' %}selected{% endif %}>{{ labels.status_in_progress }}</option>
-                            <option value="done" {% if request.status == 'done' %}selected{% endif %}>{{ labels.status_done }}</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="internal_note" class="form-label small">内部メモ (管理者のみ)</label>
-                        <textarea name="internal_note" id="internal_note" class="form-control form-control-sm" rows="5">{{ request.internal_note or '' }}</textarea>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-sm btn-primary w-100">更新を保存</button>
-                </form>
-            </div>
+            <div class="card-header"><h2><i class="bi bi-sliders"></i>対応状況</h2></div>
+            <form action="/admin/requests/{{ request.id }}" method="post">
+                {{ ui.csrf() }}
+                <input type="hidden" name="action" value="update_status">
+                <div class="card-body">
+                    <fieldset class="mb-3">
+                        <legend class="form-label">状態</legend>
+                        <div class="btn-group w-100" role="group">
+                            {% for value, label in [('new', labels.status_new), ('in_progress', labels.status_in_progress), ('done', labels.status_done)] %}
+                            <input type="radio" class="btn-check" name="status" id="st_{{ value }}" value="{{ value }}" {% if request.status == value %}checked{% endif %}>
+                            <label class="btn btn-outline-primary btn-sm" for="st_{{ value }}">{{ label }}</label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <label for="internal_note" class="form-label"><i class="bi bi-lock"></i> 社内メモ</label>
+                    <textarea name="internal_note" id="internal_note" class="form-control form-control-sm" rows="4" placeholder="クライアントには表示されません">{{ request.internal_note or '' }}</textarea>
+                </div>
+                <div class="card-footer text-end"><button type="submit" class="btn btn-sm btn-primary">保存する</button></div>
+            </form>
         </div>
-
         <div class="card">
-            <div class="card-header">情報</div>
-            <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <tr><th class="ps-3">ID</th><td class="pe-3">#{{ request.id }}</td></tr>
-                    <tr><th class="ps-3">クライアント</th><td class="pe-3">{{ request.client.display_name }}</td></tr>
-                    <tr><th class="ps-3">受付日時</th><td class="pe-3">{{ format_date(request.created_at) }}</td></tr>
-                    <tr><th class="ps-3">最終更新</th><td class="pe-3">{{ format_date(request.updated_at) }}</td></tr>
-                </table>
+            <div class="card-header"><h2><i class="bi bi-info-circle"></i>詳細</h2></div>
+            <div class="card-body">
+                <dl class="dl-grid">
+                    <dt>状態</dt><dd>{{ ui.status_badge(request.status) }}</dd>
+                    <dt>緊急度</dt><dd>{{ ui.priority_badge(request.priority) if request.priority == 'high' else '通常' }}</dd>
+                    <dt>クライアント</dt><dd><a href="/admin/clients/{{ request.client_id }}">{{ request.client.display_name }}</a></dd>
+                    <dt>対象サイト</dt><dd>{% if request.site %}<a href="/admin/sites/{{ request.site_id }}">{{ request.site.name }}</a>{% else %}全体{% endif %}</dd>
+                    <dt>受付</dt><dd class="tabular">{{ format_datetime(request.created_at) }}</dd>
+                    <dt>最終更新</dt><dd class="tabular">{{ format_datetime(request.updated_at) }}</dd>
+                    <dt>番号</dt><dd class="tabular">#{{ request.id }}</dd>
+                </dl>
             </div>
         </div>
     </div>

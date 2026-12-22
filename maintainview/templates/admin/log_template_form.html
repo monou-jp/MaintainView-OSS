@@ -1,52 +1,44 @@
 {% extends "layout.html" %}
-
-{% block title %}{{ 'テンプレート編集' if template else 'テンプレート新規作成' }} - 保守ポータル{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ 'テンプレートの編集' if template else 'テンプレートの作成' }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="/admin/log_templates">ログテンプレート管理</a></li>
-        <li class="breadcrumb-item active">{{ '編集' if template else '新規作成' }}</li>
-    </ol>
-</nav>
+{{ ui.page_header('テンプレートの編集' if template else 'テンプレートの作成', None, [('ログテンプレート', '/admin/log_templates')]) }}
 
-<div class="card col-md-8 mx-auto">
-    <div class="card-body">
-        <h3 class="card-title mb-4">{{ 'テンプレート編集' if template else 'テンプレート新規作成' }}</h3>
-        
-        <form method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            
+<form method="post" action="{{ '/admin/log_templates/' ~ template.id if template else '/admin/log_templates/new' }}" data-unsaved-warning>
+    {{ ui.csrf() }}
+    <div class="card" style="max-width: 760px;">
+        <div class="card-body">
             <div class="mb-3">
-                <label class="form-label">テンプレート名</label>
-                <input type="text" name="name" class="form-control" value="{{ template.name if template else '' }}" required placeholder="例：定期点検">
+                <label class="form-label" for="name">テンプレート名{{ ui.req() }}</label>
+                <input type="text" id="name" name="name" class="form-control" value="{{ template.name if template else '' }}" placeholder="例: 定期プラグイン更新" required autofocus>
+                <div class="form-text">記録画面のテンプレート一覧に表示される名前です（クライアントには表示されません）。</div>
             </div>
-            
+            <div class="row g-3 mb-3">
+                <div class="col-sm-5">
+                    <label class="form-label" for="category">カテゴリ{{ ui.req() }}</label>
+                    <input type="text" id="category" name="category" class="form-control" value="{{ template.category if template else '' }}" list="logCategories" required>
+                    <datalist id="logCategories">
+                        <option value="アップデート"><option value="セキュリティ"><option value="バックアップ"><option value="不具合対応"><option value="コンテンツ更新"><option value="調査・点検"><option value="その他">
+                    </datalist>
+                </div>
+                <div class="col-sm-7">
+                    <label class="form-label" for="summary">概要{{ ui.req() }}</label>
+                    <input type="text" id="summary" name="summary" class="form-control" value="{{ template.summary if template else '' }}" required>
+                </div>
+            </div>
             <div class="mb-3">
-                <label class="form-label">カテゴリー</label>
-                <input type="text" name="category" class="form-control" value="{{ template.category if template else '' }}" required placeholder="例：保守">
+                <label class="form-label" for="details">詳細{{ ui.req(True) }}</label>
+                <textarea id="details" name="details" class="form-control" rows="8">{{ template.details if template and template.details else '' }}</textarea>
             </div>
-            
-            <div class="mb-3">
-                <label class="form-label">サマリー (クライアント向け短文)</label>
-                <input type="text" name="summary" class="form-control" value="{{ template.summary if template else '' }}" required placeholder="例：システム定期点検を実施しました">
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label">詳細内容 (任意)</label>
-                <textarea name="details" class="form-control" rows="5">{{ template.details if template else '' }}</textarea>
-            </div>
-            
-            <div class="mb-3 form-check">
-                <input type="checkbox" name="is_active" class="form-check-input" id="is_active" {% if not template or template.is_active %}checked{% endif %}>
-                <label class="form-check-label" for="is_active">有効にする</label>
-            </div>
-            
-            <div class="d-flex justify-content-between">
-                <a href="/admin/log_templates" class="btn btn-outline-secondary">戻る</a>
-                <button type="submit" class="btn btn-primary px-4">保存する</button>
-            </div>
-        </form>
+            <label class="switch-card">
+                <input class="form-check-input" type="checkbox" role="switch" name="is_active" {% if not template or template.is_active %}checked{% endif %}>
+                <span><span class="title">使用する</span><span class="desc">オフにすると記録画面のテンプレート一覧に表示されません。</span></span>
+            </label>
+        </div>
+        <div class="form-actions">
+            <a href="/admin/log_templates" class="btn btn-light">キャンセル</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>{{ '保存する' if template else '作成する' }}</button>
+        </div>
     </div>
-</div>
+</form>
 {% endblock %}

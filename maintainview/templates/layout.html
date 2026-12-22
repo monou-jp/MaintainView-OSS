@@ -1,142 +1,126 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}保守ポータル{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        body { background-color: #f8f9fa; }
-        .navbar-brand { font-weight: bold; }
-        .sidebar { min-height: 100vh; background: #343a40; color: white; }
-        .sidebar a { color: #ced4da; text-decoration: none; padding: 10px 15px; display: block; }
-        .sidebar a:hover { background: #495057; color: white; }
-        .sidebar a.active { background: #0d6efd; color: white; }
-        .main-content { padding: 20px; }
-        .card { border: none; box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075); }
-    </style>
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/">保守ポータル</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+
+{% macro nav_link(href, icon, label, key, count=None) -%}
+<a href="{{ href }}" class="nav-item-link{% if active_page == key %} active{% endif %}"{% if active_page == key %} aria-current="page"{% endif %}>
+    <i class="bi bi-{{ icon }}"></i><span>{{ label }}</span>{% if count %}<span class="count" title="未対応 {{ count }} 件">{{ count }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{% block body %}
+{% if read_only_mode %}
+<div class="demo-banner"><i class="bi bi-info-circle"></i> デモモードで動作中のため、データの登録・変更はできません。</div>
+{% endif %}
+
+<header class="app-topbar">
+    {% if current_user %}
+    <button class="btn btn-ghost btn-icon d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="メニューを開く">
+        <i class="bi bi-list fs-4"></i>
+    </button>
+    {% endif %}
+    <a class="app-brand min-w-0" href="/">
+        <span class="app-brand-mark" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+        <span class="text-truncate">{{ labels.label_portal_name }}</span>
+    </a>
+    {% if current_user %}
+    <div class="ms-auto d-flex align-items-center gap-2">
+        {% if current_user.role == 'admin' %}
+        <a href="/admin/logs/new" class="btn btn-primary btn-sm d-none d-sm-inline-flex align-items-center"><i class="bi bi-plus-lg"></i>{{ labels.label_log }}を記録</a>
+        {% elif app_settings and app_settings.show_requests %}
+        <a href="/client/requests/new" class="btn btn-primary btn-sm d-none d-sm-inline-flex align-items-center"><i class="bi bi-send"></i>{{ labels.label_request }}する</a>
+        {% endif %}
+        <div class="dropdown">
+            <button class="user-menu-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="アカウントメニュー">
+                <span class="avatar" aria-hidden="true">{{ current_user.email[:1]|upper }}</span>
+                <span class="d-none d-lg-flex flex-column text-start lh-sm">
+                    <span class="small fw-bold">{% if current_user.role == 'admin' %}管理者{% else %}{{ current_user.client.display_name }}{% endif %}</span>
+                    <span class="small text-muted">{{ current_user.email }}</span>
+                </span>
+                <i class="bi bi-chevron-down small text-muted"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    {% if current_user %}
-                        <li class="nav-item">
-                            <span class="nav-link text-light">{{ current_user.email }} ({{ current_user.role }})</span>
-                        </li>
-                        {% if current_user.role == 'client' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="/client/account"><i class="bi bi-person-gear"></i> アカウント</a>
-                        </li>
-                        {% endif %}
-                        <li class="nav-item">
-                            <form action="/logout" method="post" class="d-inline">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="nav-link btn btn-link">ログアウト</button>
-                            </form>
-                        </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="/login">ログイン</a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </div>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li class="px-3 py-2 d-lg-none border-bottom mb-1">
+                    <div class="small fw-bold">{% if current_user.role == 'admin' %}管理者{% else %}{{ current_user.client.display_name }}{% endif %}</div>
+                    <div class="small text-muted">{{ current_user.email }}</div>
+                </li>
+                {% if current_user.role == 'admin' %}
+                <li><a class="dropdown-item" href="/admin/settings#account"><i class="bi bi-person-gear"></i>アカウント・管理者</a></li>
+                <li><a class="dropdown-item" href="/admin/settings"><i class="bi bi-gear"></i>システム設定</a></li>
+                {% else %}
+                <li><a class="dropdown-item" href="/client/account"><i class="bi bi-person-gear"></i>アカウント設定</a></li>
+                {% endif %}
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form action="/logout" method="post">
+                        {{ ui.csrf() }}
+                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i>ログアウト</button>
+                    </form>
+                </li>
+            </ul>
         </div>
-    </nav>
-    {% if read_only_mode %}
-    <div class="alert alert-warning text-center mb-0 rounded-0">
-        デモモードのため書き込みできません。システム詳細はこちら(<a href="https://monou.jp" target="_blank" rel="noopener">https://monou.jp</a>)
     </div>
     {% endif %}
+</header>
 
-    <div class="container-fluid">
-        <div class="row">
-            {% if current_user %}
-            <nav class="col-md-2 d-none d-md-block sidebar py-4">
-                {% if current_user.role == 'admin' %}
-                    <a href="/admin" class="{% if active_page == 'admin_dashboard' %}active{% endif %}">
-                        <i class="bi bi-speedometer2 me-2"></i> ダッシュボード
-                    </a>
-                    <a href="/admin/clients" class="{% if active_page == 'admin_clients' %}active{% endif %}">
-                        <i class="bi bi-people me-2"></i> クライアント管理
-                    </a>
-                    <a href="/admin/sites" class="{% if active_page == 'admin_sites' %}active{% endif %}">
-                        <i class="bi bi-globe me-2"></i> サイト管理
-                    </a>
-                    <a href="/admin/log_templates" class="{% if active_page == 'admin_log_templates' %}active{% endif %}">
-                        <i class="bi bi-file-earmark-text me-2"></i> ログテンプレート
-                    </a>
-                    <a href="/admin/requests" class="{% if active_page == 'admin_requests' %}active{% endif %}">
-                        <i class="bi bi-chat-dots me-2"></i> 依頼受信箱
-                    </a>
-                    <a href="/admin/settings" class="{% if active_page == 'admin_settings' %}active{% endif %}">
-                        <i class="bi bi-gear me-2"></i> システム設定
-                    </a>
-                {% elif current_user.role == 'client' %}
-                    <a href="/client" class="{% if active_page == 'client_dashboard' %}active{% endif %}">
-                        <i class="bi bi-house me-2"></i> ホーム
-                    </a>
-                    <a href="/client/sites" class="{% if active_page == 'client_sites' %}active{% endif %}">
-                        <i class="bi bi-globe me-2"></i> サイト一覧
-                    </a>
-                    {% if app_settings.show_maintenance_log %}
-                    <a href="/client/logs" class="{% if active_page == 'client_logs' %}active{% endif %}">
-                        <i class="bi bi-journal-text me-2"></i> 今月の{{ labels.label_report }}
-                    </a>
-                    {% endif %}
-                    {% if app_settings.show_monthly_report %}
-                    <a href="/client/reports/monthly" class="{% if active_page == 'client_reports' %}active{% endif %}">
-                        <i class="bi bi-file-earmark-bar-graph me-2"></i> {{ labels.label_monthly_report }}
-                    </a>
-                    {% endif %}
-                    {% if app_settings.show_requests %}
-                    <a href="/client/requests" class="{% if active_page == 'client_requests' %}active{% endif %}">
-                        <i class="bi bi-chat-left-text me-2"></i> {{ labels.label_request }}
-                    </a>
-                    {% endif %}
-                    <a href="/client/account" class="{% if active_page == 'client_account' %}active{% endif %}">
-                        <i class="bi bi-person-gear me-2"></i> アカウント設定
-                    </a>
-                {% endif %}
-                <div class="small text-secondary px-3 mt-4">MaintainView v{{ app_version }}</div>
-            </nav>
-            <main class="col-md-10 ms-sm-auto main-content">
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% block content %}{% endblock %}
-            </main>
-            {% else %}
-            <main class="col-12 main-content">
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
-                {% block content_noauth %}{% endblock %}
-            </main>
-            {% endif %}
+<div class="app-shell">
+    {% if current_user %}
+    <aside class="app-sidebar offcanvas-md offcanvas-start" tabindex="-1" id="appSidebar" aria-label="メインメニュー" style="--bs-offcanvas-width: 280px;">
+        <div class="offcanvas-header d-md-none border-bottom">
+            <span class="app-brand"><span class="app-brand-mark" aria-hidden="true"><i class="bi bi-shield-check"></i></span>{{ labels.label_portal_name }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="閉じる"></button>
         </div>
-    </div>
+        <div class="offcanvas-body">
+            <nav>
+                {% if current_user.role == 'admin' %}
+                <a href="/admin/logs/new" class="btn btn-primary w-100 mb-3 d-sm-none"><i class="bi bi-plus-lg"></i>{{ labels.label_log }}を記録</a>
+                {{ nav_link('/admin', 'grid-1x2', 'ダッシュボード', 'admin_dashboard') }}
+                {{ nav_link('/admin/requests', 'inbox', labels.label_request ~ '受信箱', 'admin_requests', new_request_count) }}
+                <div class="nav-section">管理</div>
+                {{ nav_link('/admin/clients', 'building', 'クライアント', 'admin_clients') }}
+                {{ nav_link('/admin/sites', 'globe2', 'サイト', 'admin_sites') }}
+                {{ nav_link('/admin/logs', 'journal-text', labels.label_log, 'admin_logs') }}
+                <div class="nav-section">設定</div>
+                {{ nav_link('/admin/log_templates', 'file-earmark-text', 'ログテンプレート', 'admin_log_templates') }}
+                {{ nav_link('/admin/settings', 'gear', 'システム設定', 'admin_settings') }}
+                {% else %}
+                {% if app_settings.show_requests %}
+                <a href="/client/requests/new" class="btn btn-primary w-100 mb-3 d-sm-none"><i class="bi bi-send"></i>{{ labels.label_request }}する</a>
+                {% endif %}
+                {{ nav_link('/client', 'house', 'ホーム', 'client_dashboard') }}
+                {{ nav_link('/client/sites', 'globe2', 'サイト', 'client_sites') }}
+                {% if app_settings.show_maintenance_log %}
+                {{ nav_link('/client/logs', 'journal-text', labels.label_report, 'client_logs') }}
+                {% endif %}
+                {% if app_settings.show_monthly_report %}
+                {{ nav_link('/client/reports/monthly', 'file-earmark-bar-graph', labels.label_monthly_report, 'client_reports') }}
+                {% endif %}
+                {% if app_settings.show_requests %}
+                {{ nav_link('/client/requests', 'chat-left-text', labels.label_request, 'client_requests') }}
+                {% endif %}
+                <div class="nav-section">アカウント</div>
+                {{ nav_link('/client/account', 'person-gear', 'アカウント設定', 'client_account') }}
+                {% endif %}
+            </nav>
+            <div class="sidebar-footer">MaintainView v{{ app_version }}</div>
+        </div>
+    </aside>
+    {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    {% block extra_js %}{% endblock %}
-</body>
-</html>
+    <main class="app-main" id="main">
+        <div class="app-content">
+            {% if messages %}
+            <div class="flash-stack" role="status">
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                    <i class="bi {% if category == 'success' %}bi-check-circle-fill{% elif category == 'danger' %}bi-exclamation-circle-fill{% elif category == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                    <div class="flex-grow-1">{{ message }}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="閉じる"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endblock %}

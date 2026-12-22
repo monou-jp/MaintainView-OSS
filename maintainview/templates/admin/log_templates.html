@@ -1,55 +1,38 @@
 {% extends "layout.html" %}
-
-{% block title %}ログテンプレート管理 - 保守ポータル{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}ログテンプレート{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>ログテンプレート管理</h2>
-    <a href="/admin/log_templates/new" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> 新規作成
-    </a>
-</div>
+{% call ui.page_header('ログテンプレート', 'よく行う作業の内容を登録しておくと、記録時にワンクリックで入力できます。') %}
+<a href="/admin/log_templates/new" class="btn btn-primary"><i class="bi bi-plus-lg"></i>テンプレートを作成</a>
+{% endcall %}
 
 <div class="card">
+    {% if templates %}
     <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>テンプレート名</th>
-                    <th>カテゴリー</th>
-                    <th>サマリー (クライアント向け)</th>
-                    <th>状態</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
+        <table class="table table-hover">
+            <thead><tr><th>テンプレート名</th><th>カテゴリ</th><th>状態</th><th class="text-end">操作</th></tr></thead>
             <tbody>
                 {% for t in templates %}
-                <tr style="cursor: pointer;" onclick="location.href='/admin/log_templates/{{ t.id }}'">
-                    <td>{{ t.name }}</td>
-                    <td>{{ t.category }}</td>
-                    <td>{{ t.summary }}</td>
+                <tr data-href="/admin/log_templates/{{ t.id }}" class="{{ '' if t.is_active else 'row-muted' }}">
                     <td>
-                        {% if t.is_active %}
-                        <span class="badge bg-success">有効</span>
-                        {% else %}
-                        <span class="badge bg-secondary">無効</span>
-                        {% endif %}
+                        <a href="/admin/log_templates/{{ t.id }}" class="cell-title link-plain">{{ t.name }}</a>
+                        <div class="cell-sub text-truncate" style="max-width: 420px;">{{ t.summary }}</div>
                     </td>
-                    <td onclick="event.stopPropagation();">
-                        <a href="/admin/log_templates/{{ t.id }}" class="btn btn-sm btn-outline-primary">編集</a>
-                        <form action="/admin/log_templates/{{ t.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('本当に削除しますか？');">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">削除</button>
-                        </form>
+                    <td><span class="badge-soft tone-neutral">{{ t.category }}</span></td>
+                    <td>{{ ui.active_badge(t.is_active, '使用中', '使用しない') }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="/admin/log_templates/{{ t.id }}" class="btn btn-sm btn-ghost btn-icon" title="編集" aria-label="編集"><i class="bi bi-pencil"></i></a>
+                            {{ ui.post_button('/admin/log_templates/' ~ t.id ~ '/delete', '', 'trash', 'btn btn-sm btn-ghost-danger btn-icon', 'テンプレート「' ~ t.name ~ '」を削除しますか？', '削除') }}
+                        </div>
                     </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">テンプレートが登録されていません。</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% else %}
+    {{ ui.empty_state('file-earmark-plus', 'テンプレートはまだありません', '例:「定期プラグイン更新」「バックアップ確認」など', '/admin/log_templates/new', 'テンプレートを作成') }}
+    {% endif %}
 </div>
 {% endblock %}

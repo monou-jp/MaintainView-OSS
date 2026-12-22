@@ -1,87 +1,91 @@
 {% extends "layout.html" %}
-{% block title %}ユーザー管理 - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}ログインユーザー - {{ client.display_name }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/clients">クライアント一覧</a></li>
-    <li class="breadcrumb-item active">{{ client.display_name }} ユーザー</li>
-  </ol>
-</nav>
+{% include "admin/_client_header.html" %}
 
-<div class="row">
-    <div class="col-md-7">
+<div class="row g-4">
+    <div class="col-lg-7">
         <div class="card">
-            <div class="card-header">ユーザー一覧</div>
-            <div class="card-body">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>メールアドレス</th>
-                            <th>状態</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for user in users %}
-                        <tr>
-                            <td>{{ user.email }}</td>
-                            <td>
-                                <form action="/admin/clients/{{ client.id }}/users" method="post" style="display:inline;">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <input type="hidden" name="user_id" value="{{ user.id }}">
-                                    <input type="hidden" name="action" value="update_status">
-                                    <div class="form-check form-switch d-inline-block">
-                                        <input class="form-check-input" type="checkbox" name="is_active" {% if user.is_active %}checked{% endif %} onchange="this.form.submit()">
-                                    </div>
-                                    {{ "有効" if user.is_active else "無効" }}
-                                </form>
-                            </td>
-                            <td>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pwModal{{ user.id }}">パスワード変更</button>
-                                <!-- Modal -->
-                                <div class="modal fade" id="pwModal{{ user.id }}" tabindex="-1">
-                                  <div class="modal-dialog">
-                                    <form action="/admin/clients/{{ client.id }}/users" method="post" class="modal-content">
-                                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                      <input type="hidden" name="user_id" value="{{ user.id }}">
-                                      <input type="hidden" name="action" value="change_password">
-                                      <div class="modal-header">
-                                        <h5 class="modal-title">パスワード変更: {{ user.email }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                      </div>
-                                      <div class="modal-body">
-                                        <input type="password" name="new_password" class="form-control" placeholder="新しいパスワード（8文字以上）" autocomplete="new-password" minlength="8" required>
-                                      </div>
-                                      <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
-                                        <button type="submit" class="btn btn-primary">保存</button>
-                                      </div>
+            <div class="card-header"><h2><i class="bi bi-people"></i>ログインユーザー</h2></div>
+            {% if users %}
+            <ul class="item-list">
+                {% for user in users %}
+                <li class="align-items-center flex-wrap">
+                    <span class="avatar">{{ user.email[:1]|upper }}</span>
+                    <span class="item-main">
+                        <span class="d-block fw-semibold text-truncate">{{ user.email }}</span>
+                        <span class="item-meta"><span>最終ログイン: {{ format_datetime(user.last_login_at) or '未ログイン' }}</span></span>
+                    </span>
+                    <span class="d-flex gap-2 align-items-center">
+                        {{ ui.active_badge(user.is_active) }}
+                        <span class="dropdown">
+                            <button class="btn btn-sm btn-ghost btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ user.email }} の操作"><i class="bi bi-three-dots"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#pwModal{{ user.id }}"><i class="bi bi-key"></i>パスワードを再設定</button></li>
+                                <li>
+                                    <form action="/admin/clients/{{ client.id }}/users" method="post" {% if user.is_active %}data-confirm="{{ user.email }} をログインできない状態にしますか？"{% endif %}>
+                                        {{ ui.csrf() }}
+                                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                                        <input type="hidden" name="action" value="update_status">
+                                        {% if not user.is_active %}<input type="hidden" name="is_active" value="on">{% endif %}
+                                        <button type="submit" class="dropdown-item">
+                                            {% if user.is_active %}<i class="bi bi-person-slash"></i>無効にする{% else %}<i class="bi bi-person-check"></i>有効にする{% endif %}
+                                        </button>
                                     </form>
-                                  </div>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                                </li>
+                            </ul>
+                        </span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% for user in users %}
+                <div class="modal fade" id="pwModal{{ user.id }}" tabindex="-1" aria-labelledby="pwModalLabel{{ user.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <form action="/admin/clients/{{ client.id }}/users" method="post" class="modal-content">
+                            {{ ui.csrf() }}
+                            <input type="hidden" name="user_id" value="{{ user.id }}">
+                            <input type="hidden" name="action" value="change_password">
+                            <div class="modal-header">
+                                <h2 class="modal-title h6" id="pwModalLabel{{ user.id }}">パスワードを再設定</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="small text-muted">{{ user.email }} の新しいパスワードを設定します。設定後、ご本人にお伝えください。</p>
+                                <label class="form-label" for="np{{ user.id }}">新しいパスワード</label>
+                                <input type="password" id="np{{ user.id }}" name="new_password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                                <div class="form-text">{{ password_min_length }}文字以上</div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-light" data-bs-dismiss="modal">キャンセル</button>
+                                <button type="submit" class="btn btn-primary">再設定する</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+            {% else %}
+            {{ ui.empty_state('person-plus', 'ユーザーがいません', '右のフォームからログイン用ユーザーを追加してください。') }}
+            {% endif %}
         </div>
     </div>
-    <div class="col-md-5">
+    <div class="col-lg-5">
         <div class="card">
-            <div class="card-header">新規ユーザー登録</div>
+            <div class="card-header"><h2><i class="bi bi-person-plus"></i>ユーザーを追加</h2></div>
             <div class="card-body">
                 <form action="/admin/clients/{{ client.id }}/users/new" method="post">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    {{ ui.csrf() }}
                     <div class="mb-3">
-                        <label class="form-label">メールアドレス</label>
-                        <input type="email" name="email" class="form-control" required>
+                        <label class="form-label" for="new_email">メールアドレス{{ ui.req() }}</label>
+                        <input type="email" id="new_email" name="email" class="form-control" autocomplete="off" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">パスワード</label>
-                        <input type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" required>
-                        <div class="form-text">8文字以上。登録後、ご本人に「アカウント設定」から変更してもらってください。</div>
+                        <label class="form-label" for="new_password">初期パスワード{{ ui.req() }}</label>
+                        <input type="password" id="new_password" name="password" class="form-control" autocomplete="new-password" minlength="{{ password_min_length }}" required>
+                        <div class="form-text">{{ password_min_length }}文字以上。ログイン後、ご本人に「アカウント設定」から変更してもらってください。</div>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">登録</button>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus"></i>追加する</button>
                 </form>
             </div>
         </div>

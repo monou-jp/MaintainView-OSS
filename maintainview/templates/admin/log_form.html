@@ -1,92 +1,120 @@
 {% extends "layout.html" %}
-{% block title %}ログ編集 - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% set page_title = (labels.label_log ~ 'の編集') if log else (labels.label_log ~ 'を記録') %}
+{% block title %}{{ page_title }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/sites/{{ site.id }}/logs">ログ一覧</a></li>
-    <li class="breadcrumb-item active">{% if log %}編集{% else %}新規{% endif %}</li>
-  </ol>
-</nav>
+{% if site %}
+{{ ui.page_header(page_title, None, [(site.client.display_name, '/admin/clients/' ~ site.client_id), (site.name, '/admin/sites/' ~ site.id), (labels.label_log, '/admin/sites/' ~ site.id ~ '/logs')]) }}
+{% else %}
+{{ ui.page_header(page_title, '対象のサイトを選んで作業内容を記録します。', [(labels.label_log, '/admin/logs')]) }}
+{% endif %}
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="card p-4">
-            <form action="{% if log %}/admin/logs/{{ log.id }}/edit{% else %}/admin/sites/{{ site.id }}/logs/new{% endif %}" method="post">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                {% if prefill and prefill.related_request %}
-                <input type="hidden" name="related_request_id" value="{{ prefill.related_request.id }}">
-                {% endif %}
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">実施日</label>
-                        <input type="date" name="performed_at" id="log_performed_at" class="form-control" value="{{ prefill.performed_at if prefill else (format_date(log.performed_at) if log else today_str) }}" required>
+{% if prefill and prefill.related_request %}
+<div class="callout tone-info mb-3">
+    <i class="bi bi-link-45deg"></i>
+    <div>{{ labels.label_request }}「<a href="/admin/requests/{{ prefill.related_request.id }}">{{ prefill.related_request.subject }}</a>」の内容を引き継いでいます。</div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form action="{% if log %}/admin/logs/{{ log.id }}/edit{% elif site %}/admin/sites/{{ site.id }}/logs/new{% else %}/admin/logs/new{% endif %}" method="post" data-unsaved-warning>
+            {{ ui.csrf() }}
+            {% if prefill and prefill.related_request %}<input type="hidden" name="related_request_id" value="{{ prefill.related_request.id }}">{% endif %}
+            <div class="card">
+                <div class="card-body">
+                    {% if not site %}
+                    <div class="mb-3">
+                        <label class="form-label" for="site_id">対象サイト{{ ui.req() }}</label>
+                        <select id="site_id" name="site_id" class="form-select" required autofocus>
+                            <option value="">選択してください</option>
+                            {% set ns = namespace(client=None) %}
+                            {% for s in site_choices %}
+                            {% if ns.client != s.client_id %}{% if ns.client is not none %}</optgroup>{% endif %}<optgroup label="{{ s.client.display_name }}">{% set ns.client = s.client_id %}{% endif %}
+                            <option value="{{ s.id }}" {% if preselected_site_id == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+                            {% endfor %}
+                            {% if ns.client is not none %}</optgroup>{% endif %}
+                        </select>
+                        {% if not site_choices %}<div class="form-text text-danger">保守中のサイトがありません。先に<a href="/admin/sites/new">サイトを登録</a>してください。</div>{% endif %}
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">カテゴリ</label>
-                        <input type="text" name="category" id="log_category" class="form-control" value="{{ prefill.category if prefill else (log.category if log else '') }}" placeholder="例: アップデート" required>
+                    {% endif %}
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-5">
+                            <label class="form-label" for="log_performed_at">実施日{{ ui.req() }}</label>
+                            <input type="date" id="log_performed_at" name="performed_at" class="form-control" value="{{ prefill.performed_at if prefill else (format_date(log.performed_at) if log else today_str) }}" required>
+                        </div>
+                        <div class="col-sm-7">
+                            <label class="form-label" for="log_category">カテゴリ{{ ui.req() }}</label>
+                            <input type="text" id="log_category" name="category" class="form-control" value="{{ prefill.category if prefill else (log.category if log else '') }}" placeholder="例: アップデート" list="logCategories" required {% if prefill %}data-prefilled{% endif %}>
+                            <datalist id="logCategories">
+                                <option value="アップデート"><option value="セキュリティ"><option value="バックアップ"><option value="不具合対応"><option value="コンテンツ更新"><option value="調査・点検"><option value="その他">
+                            </datalist>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="log_summary">概要{{ ui.req() }}</label>
+                        <input type="text" id="log_summary" name="summary" class="form-control" value="{{ prefill.summary if prefill else (log.summary if log else '') }}" placeholder="例: WordPress本体とプラグインの更新" required {% if site %}autofocus{% endif %} {% if prefill %}data-prefilled{% endif %}>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="log_details">詳細{{ ui.req(True) }}</label>
+                        <textarea id="log_details" name="details" class="form-control" rows="8" placeholder="実施内容・確認結果など" {% if prefill %}data-prefilled{% endif %}>{{ prefill.details if prefill else (log.details if log and log.details else '') }}</textarea>
+                        <div class="form-text">概要と詳細はクライアントに公開されます（公開する場合）。</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="internal_note"><i class="bi bi-lock"></i> 社内メモ{{ ui.req(True) }}</label>
+                        <textarea id="internal_note" name="internal_note" class="form-control" rows="3" placeholder="クライアントには表示されません">{{ log.internal_note if log and log.internal_note else '' }}</textarea>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label class="switch-card">
+                                <input class="form-check-input" type="checkbox" role="switch" name="is_visible_to_client" {% if not log or log.is_visible_to_client %}checked{% endif %}>
+                                <span><span class="title">クライアントに公開</span><span class="desc">オフにすると社内記録になります</span></span>
+                            </label>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="switch-card">
+                                <input class="form-check-input" type="checkbox" role="switch" name="is_important" {% if log and log.is_important %}checked{% endif %}>
+                                <span><span class="title">重要な対応</span><span class="desc">月次レポートで強調表示されます</span></span>
+                            </label>
+                        </div>
                     </div>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">概要 (クライアント表示用)</label>
-                    <input type="text" name="summary" id="log_summary" class="form-control" value="{{ prefill.summary if prefill else (log.summary if log else '') }}" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">詳細内容 (クライアント表示用)</label>
-                    <textarea name="details" id="log_details" class="form-control" rows="8">{{ prefill.details if prefill else (log.details if log else '') }}</textarea>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">内部用メモ</label>
-                    <textarea name="internal_note" class="form-control" rows="3">{{ log.internal_note if log else '' }}</textarea>
-                </div>
-                <div class="mb-3 form-check">
-                    <input type="checkbox" name="is_visible_to_client" class="form-check-input" id="isVisible" {% if not log or log.is_visible_to_client %}checked{% endif %}>
-                    <label class="form-check-label" for="isVisible">クライアントに公開</label>
-                </div>
-                <div class="mb-3 form-check">
-                    <input type="checkbox" name="is_important" class="form-check-input" id="isImportant" {% if log and log.is_important %}checked{% endif %}>
-                    <label class="form-check-label" for="isImportant">重要対応（レポートに優先表示）</label>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <a href="/admin/sites/{{ site.id }}/logs" class="btn btn-outline-secondary">戻る</a>
-                    <button type="submit" class="btn btn-primary px-4">保存する</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-header bg-light">テンプレート選択</div>
-            <div class="card-body">
-                <p class="small text-muted">テンプレートを選択すると、内容が自動入力されます。</p>
-                <div class="list-group">
-                    {% for t in templates %}
-                    <button type="button" class="list-group-item list-group-item-action" 
-                            data-category="{{ t.category|e }}" data-summary="{{ t.summary|e }}" data-details="{{ t.details|e }}">
-                        <strong>{{ t.name }}</strong>
-                        <div class="small text-muted">{{ t.summary }}</div>
-                    </button>
-                    {% else %}
-                    <div class="text-muted small">有効なテンプレートはありません。</div>
-                    {% endfor %}
-                </div>
-                <div class="mt-3">
-                    <a href="/admin/log_templates" class="small">テンプレート管理へ</a>
+                <div class="form-actions">
+                    {% if log %}
+                    <button type="submit" form="deleteLogForm" class="btn btn-ghost-danger me-auto" data-confirm="この{{ labels.label_log }}を削除しますか？この操作は元に戻せません。"><i class="bi bi-trash"></i>削除</button>
+                    {% endif %}
+                    <a href="{{ '/admin/sites/' ~ site.id ~ '/logs' if site else '/admin/logs' }}" class="btn btn-light">キャンセル</a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>{{ '保存する' if log else '記録する' }}</button>
                 </div>
             </div>
+        </form>
+        {% if log %}
+        <form id="deleteLogForm" action="/admin/logs/{{ log.id }}/delete" method="post" data-confirm="この{{ labels.label_log }}を削除しますか？この操作は元に戻せません。">{{ ui.csrf() }}</form>
+        {% endif %}
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="bi bi-file-earmark-text"></i>テンプレートから入力</h2>
+                <a href="/admin/log_templates" class="card-link-more">管理</a>
+            </div>
+            {% if templates %}
+            <ul class="item-list">
+                {% for t in templates %}
+                <li class="p-0">
+                    <button type="button" class="btn w-100 text-start px-3 py-2 rounded-0 fw-normal" data-apply-template
+                            data-category="{{ t.category }}" data-summary="{{ t.summary }}" data-details="{{ t.details or '' }}">
+                        <span class="d-block fw-bold">{{ t.name }}</span>
+                        <span class="d-block small text-muted text-truncate">{{ t.summary }}</span>
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="empty-inline">よく使う作業内容をテンプレートに登録しておくと、ここからワンクリックで入力できます。<br><a href="/admin/log_templates/new">テンプレートを作成</a></div>
+            {% endif %}
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-document.querySelectorAll('.list-group-item-action').forEach(button => {
-    button.addEventListener('click', function() {
-        document.getElementById('log_category').value = this.dataset.category;
-        document.getElementById('log_summary').value = this.dataset.summary;
-        document.getElementById('log_details').value = this.dataset.details;
-    });
-});
-</script>
 {% endblock %}

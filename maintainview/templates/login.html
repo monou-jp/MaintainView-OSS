@@ -1,35 +1,43 @@
-{% extends "layout.html" %}
-{% block title %}ログイン - 保守ポータル{% endblock %}
-{% block content_noauth %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-4">
-        <div class="card p-4">
-            <h3 class="text-center mb-4">ログイン</h3>
-            {% if read_only_mode %}
-            <div class="alert alert-info mb-4" style="font-size: 0.9rem;">
-                <strong>デモモード</strong><br>
-                以下のアカウントでログインして内容を確認できます。<br>
+{% extends "auth_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <h2 class="h5 mb-1">ログイン</h2>
+        <p class="text-muted small mb-4">登録済みのメールアドレスとパスワードを入力してください。</p>
+
+        {% if read_only_mode and demo_accounts %}
+        <div class="callout tone-warning mb-4">
+            <i class="bi bi-info-circle"></i>
+            <div class="small">
+                <strong>デモ用アカウント</strong>
                 {% for role, demo_email, demo_password in demo_accounts %}
-                {{ role }}: {{ demo_email }} / {{ demo_password }}<br>
+                <div>{{ role }}: <code>{{ demo_email }}</code> / <code>{{ demo_password }}</code></div>
                 {% endfor %}
             </div>
-            {% endif %}
-            {% if error %}
-            <div class="alert alert-danger" role="alert">{{ error }}</div>
-            {% endif %}
-            <form action="/login" method="post">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <div class="mb-3">
-                    <label class="form-label">メールアドレス</label>
-                    <input type="email" name="email" class="form-control" value="{{ email }}" autocomplete="username" required autofocus>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">パスワード</label>
-                    <input type="password" name="password" class="form-control" autocomplete="current-password" required>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">ログイン</button>
-            </form>
         </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="alert alert-danger d-flex gap-2 align-items-start" role="alert">
+            <i class="bi bi-exclamation-circle-fill"></i><div>{{ error }}</div>
+        </div>
+        {% endif %}
+
+        <form action="/login" method="post" novalidate>
+            {{ ui.csrf() }}
+            <div class="mb-3">
+                <label class="form-label" for="email">メールアドレス</label>
+                <input type="email" id="email" name="email" class="form-control form-control-lg" value="{{ email }}" autocomplete="username" required autofocus>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="password">パスワード</label>
+                <input type="password" id="password" name="password" class="form-control form-control-lg" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100">ログイン</button>
+        </form>
     </div>
 </div>
+<p class="text-center text-muted small mt-3 mb-0">パスワードがわからない場合は、担当者にお問い合わせください。</p>
 {% endblock %}

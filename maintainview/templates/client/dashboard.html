@@ -1,110 +1,134 @@
 {% extends "layout.html" %}
-{% block title %}ホーム - {{ client.display_name }}{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}ホーム{% endblock %}
 {% block content %}
-<h2 class="mb-4">こんにちは、{{ client.display_name }} 様</h2>
+{% call ui.page_header(client.display_name ~ ' 様', 'サイトの保守状況をご確認いただけます。') %}
+{% if app_settings.show_monthly_report %}<a href="/client/reports/monthly" class="btn btn-light"><i class="bi bi-file-earmark-bar-graph"></i>{{ labels.label_monthly_report }}</a>{% endif %}
+{% if app_settings.show_requests %}<a href="/client/requests/new" class="btn btn-primary"><i class="bi bi-send"></i>{{ labels.label_request }}する</a>{% endif %}
+{% endcall %}
+
+{% set show_expiry = app_settings.show_domain_expire or app_settings.show_ssl_expire %}
+{% if show_expiry and alerts %}
+<div class="callout tone-warning mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>
+        <strong>期限が近づいている項目があります</strong>
+        <ul class="mb-0 ps-3 small">
+            {% for a in alerts %}
+            {% if app_settings.show_domain_expire and a.domain_alert in ('warning', 'danger') %}<li>{{ a.site.name }}: {{ labels.label_domain_expire }} {{ format_date(a.site.domain_expire_date) }}</li>{% endif %}
+            {% if app_settings.show_ssl_expire and a.ssl_alert in ('warning', 'danger') %}<li>{{ a.site.name }}: {{ labels.label_ssl_expire }} {{ format_date(a.site.ssl_expire_date) }}</li>{% endif %}
+            {% endfor %}
+        </ul>
+        <div class="small mt-1">更新の手続きについては担当者からご連絡します。</div>
+    </div>
+</div>
+{% endif %}
 
 {% if app_settings.show_top_cards %}
-<div class="row mb-4">
-    <div class="col-md-8">
+<div class="row g-4">
+    <div class="col-lg-8">
         {% if app_settings.show_maintenance_log %}
         <div class="card mb-4">
-            <div class="card-header bg-primary text-white">{{ labels.label_log }}（今月）</div>
-            <div class="card-body">
-                {% if logs %}
-                <h6 class="mb-3 text-secondary">{{ labels.label_report }}</h6>
-                <div class="list-group list-group-flush">
-                    {% for log in logs %}
-                    <div class="list-group-item">
-                        <div class="d-flex w-100 justify-content-between">
-                            <h5 class="mb-1">{{ log.summary }}</h5>
-                            <small>{{ format_date(log.performed_at) }}</small>
-                        </div>
-                        <p class="mb-1 text-muted">{{ log.site.name }} ({{ log.category }})</p>
-                        {% if log.details %}
-                        <small class="text-secondary">{{ log.details | nl2br }}</small>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <p class="text-muted">今月の対応はまだありません。</p>
-                {% endif %}
-                <div class="mt-3 d-flex justify-content-between">
-                    <div>
-                    {% if app_settings.show_monthly_report %}
-                    <a href="/client/reports/monthly" class="btn btn-primary">
-                        <i class="bi bi-file-earmark-bar-graph"></i> {{ labels.label_monthly_report }}を見る
-                    </a>
-                    {% endif %}
-                    </div>
-                    <a href="/client/logs" class="btn btn-outline-primary">全ての履歴を見る</a>
-                </div>
+            <div class="card-header">
+                <h2><i class="bi bi-journal-check"></i>{{ month_label }}の{{ labels.label_report }}</h2>
+                <a href="/client/logs" class="card-link-more">すべての履歴</a>
             </div>
+            {% if logs %}
+            {% with show_site=(sites|length > 1) %}{% include "client/_log_timeline.html" %}{% endwith %}
+            {% else %}
+            {{ ui.empty_state('journal', '今月の作業はまだありません', '作業を行うと、ここに内容が表示されます。') }}
+            {% endif %}
         </div>
         {% endif %}
 
         {% if app_settings.show_notice %}
         <div class="card mb-4">
-            <div class="card-header bg-warning text-dark">{{ labels.label_next_plan }} / {{ labels.label_caution }}</div>
-            <div class="card-body">
-                {% if notices %}
-                {% for notice in notices %}
-                <div class="mb-3 border-bottom pb-2">
-                    <h6>{{ notice.title }} <small class="text-muted">({{ notice.site.name }})</small></h6>
-                    <p class="small mb-0">{{ notice.body | nl2br }}</p>
-                </div>
-                {% endfor %}
-                {% else %}
-                <p class="text-muted">現在、特記事項はありません。</p>
-                {% endif %}
+            <div class="card-header"><h2><i class="bi bi-megaphone"></i>{{ labels.label_next_plan }}・{{ labels.label_caution }}</h2></div>
+            {% if notices %}
+            {% for notice in notices %}
+            <div class="notice-item">
+                <div class="notice-title">{{ notice.title }} <span class="small text-muted fw-normal">{{ notice.site.name }}</span></div>
+                <div class="notice-body">{{ notice.body | nl2br }}</div>
+                {% if notice.end_date %}<div class="small text-muted mt-1">掲載期限: {{ format_date(notice.end_date) }}</div>{% endif %}
             </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-inline">現在お知らせはありません。</div>
+            {% endif %}
         </div>
         {% endif %}
     </div>
 
-    <div class="col-md-4">
-        {% if app_settings.show_domain_expire or app_settings.show_ssl_expire %}
-        <div class="card border-danger mb-4">
-            <div class="card-header bg-danger text-white">期限アラート</div>
-            <div class="card-body p-0">
-                {% if alerts %}
-                <table class="table mb-0">
-                    <thead>
-                        <tr class="small">
-                            <th>サイト</th>
-                            <th>期限項目</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for alert in alerts %}
-                        <tr>
-                            <td><small>{{ alert.site.name }}</small></td>
-                            <td>
-                                {% if app_settings.show_domain_expire and alert.domain_alert != 'success' %}
-                                <span class="badge bg-{{ alert.domain_alert }} w-100 mb-1">{{ labels.label_domain_expire }}: {{ format_date(alert.site.domain_expire_date) }}</span>
-                                {% endif %}
-                                {% if app_settings.show_ssl_expire and alert.ssl_alert != 'success' %}
-                                <span class="badge bg-{{ alert.ssl_alert }} w-100">{{ labels.label_ssl_expire }}: {{ format_date(alert.site.ssl_expire_date) }}</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <div class="p-3 text-muted">異常ありません。</div>
-                {% endif %}
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2><i class="bi bi-globe2"></i>ご契約中のサイト</h2>
+                <a href="/client/sites" class="card-link-more">一覧</a>
             </div>
+            {% if sites %}
+            <div class="item-list">
+                {% for site in sites %}
+                <a href="/client/sites/{{ site.id }}">
+                    <span class="item-main">
+                        <span class="item-title d-block text-truncate">{{ site.name }}</span>
+                        {% if show_expiry %}
+                        <span class="item-meta">
+                            {% if app_settings.show_domain_expire and site.domain_expire_date %}<span>ドメイン {{ ui.expiry(site.domain_expire_date, compact=True) }}</span>{% endif %}
+                            {% if app_settings.show_ssl_expire and site.ssl_expire_date %}<span>SSL {{ ui.expiry(site.ssl_expire_date, compact=True) }}</span>{% endif %}
+                        </span>
+                        {% endif %}
+                    </span>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">登録されているサイトはありません。</div>
+            {% endif %}
+        </div>
+
+        {% if app_settings.show_requests %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h2><i class="bi bi-chat-left-text"></i>対応中の{{ labels.label_request }}</h2>
+                <a href="/client/requests" class="card-link-more">すべて</a>
+            </div>
+            {% if open_requests %}
+            <div class="item-list">
+                {% for req in open_requests %}
+                <a href="/client/requests/{{ req.id }}">
+                    <span class="item-main">
+                        <span class="item-title d-block text-truncate">{{ req.subject }}</span>
+                        <span class="item-meta">{{ format_datetime(req.updated_at) }}</span>
+                    </span>
+                    {{ ui.status_badge(req.status) }}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">対応中の{{ labels.label_request }}はありません。<br><a href="/client/requests/new">新しく{{ labels.label_request }}する</a></div>
+            {% endif %}
         </div>
         {% endif %}
-        
+
+        {% if client.client_memo %}
         <div class="card">
-            <div class="card-header bg-light">事務連絡メモ</div>
-            <div class="card-body">
-                <p class="small text-secondary">{{ client.client_memo if client.client_memo else "特になし" }}</p>
-            </div>
+            <div class="card-header"><h2><i class="bi bi-info-circle"></i>担当者からのご連絡</h2></div>
+            <div class="card-body small pre-wrap">{{ client.client_memo }}</div>
         </div>
+        {% endif %}
     </div>
+</div>
+{% else %}
+<div class="row g-3">
+    {% for site in sites %}
+    <div class="col-md-6 col-xl-4">
+        <a href="/client/sites/{{ site.id }}" class="card site-card"><div class="card-body">
+            <h2 class="site-name">{{ site.name }}</h2>
+            {% if site.url %}<div class="site-url">{{ site.url }}</div>{% endif %}
+        </div></a>
+    </div>
+    {% endfor %}
 </div>
 {% endif %}
 {% endblock %}

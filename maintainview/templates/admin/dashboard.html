@@ -1,87 +1,112 @@
 {% extends "layout.html" %}
-{% block title %}ダッシュボード - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}ダッシュボード{% endblock %}
 {% block content %}
-<h2 class="mb-4">管理者ダッシュボード</h2>
+{{ ui.page_header('ダッシュボード', '期限・依頼・作業状況をまとめて確認できます。') }}
 
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header bg-danger text-white">期限アラート（30日以内）</div>
-            <div class="card-body">
-                {% if alerts %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead>
-                            <tr>
-                                <th>サイト名</th>
-                                <th>ドメイン</th>
-                                <th>SSL</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for alert in alerts %}
-                            <tr class="alert-row" data-site-id="{{ alert.site.id }}">
-                                <td><a href="/admin/sites/{{ alert.site.id }}">{{ alert.site.name }}</a></td>
-                                <td>
-                                    <span class="badge bg-{{ alert.domain_alert }}">
-                                        {{ format_date(alert.site.domain_expire_date) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-{{ alert.ssl_alert }}">
-                                        {{ format_date(alert.site.ssl_expire_date) }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <button class="btn btn-sm btn-link text-muted" onclick="hideAlert({{ alert.site.id }})" title="今回のみ非表示">
-                                        <i class="bi bi-eye-slash"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <p class="text-muted">現在アラートはありません。</p>
-                {% endif %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <a href="/admin/requests" class="card stat-card">
+            <span class="stat-icon {{ 'tone-danger' if stats.open_requests else 'tone-neutral' }}"><i class="bi bi-inbox"></i></span>
+            <span><span class="stat-value d-block">{{ stats.open_requests }}</span><span class="stat-label">未完了の{{ labels.label_request }}</span></span>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="#alerts" class="card stat-card">
+            <span class="stat-icon {{ 'tone-warning' if stats.alerts else 'tone-success' }}"><i class="bi bi-calendar-x"></i></span>
+            <span><span class="stat-value d-block">{{ stats.alerts }}</span><span class="stat-label">期限が近いサイト</span></span>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="/admin/logs" class="card stat-card">
+            <span class="stat-icon tone-primary"><i class="bi bi-journal-check"></i></span>
+            <span><span class="stat-value d-block">{{ stats.month_logs }}</span><span class="stat-label">今月の{{ labels.label_log }}</span></span>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a href="/admin/sites" class="card stat-card">
+            <span class="stat-icon tone-info"><i class="bi bi-globe2"></i></span>
+            <span><span class="stat-value d-block">{{ stats.sites }}</span><span class="stat-label">管理中のサイト（{{ stats.clients }}社）</span></span>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card mb-4" id="alerts">
+            <div class="card-header">
+                <h2><i class="bi bi-calendar-x"></i>期限アラート</h2>
+                <span class="small text-muted">ドメイン・SSL の期限が近い順</span>
             </div>
+            {% if alerts %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>サイト</th><th>ドメイン期限</th><th>SSL期限</th></tr></thead>
+                    <tbody>
+                        {% for a in alerts %}
+                        <tr data-href="/admin/sites/{{ a.site.id }}">
+                            <td>
+                                <a href="/admin/sites/{{ a.site.id }}" class="cell-title link-plain">{{ a.site.name }}</a>
+                                <div class="cell-sub">{{ a.site.client.display_name }}</div>
+                            </td>
+                            <td>{{ ui.expiry(a.site.domain_expire_date, compact=True) }}</td>
+                            <td>{{ ui.expiry(a.site.ssl_expire_date, compact=True) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {{ ui.empty_state('check2-circle', '期限が近いサイトはありません', '30日以内に期限を迎えるドメイン・SSL証明書はありません。') }}
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="bi bi-journal-text"></i>最近の{{ labels.label_log }}</h2>
+                <a href="/admin/logs" class="card-link-more">すべて見る</a>
+            </div>
+            {% if recent_logs %}
+            <div class="item-list">
+                {% for log in recent_logs %}
+                <a href="/admin/logs/{{ log.id }}/edit">
+                    <span class="badge-soft tone-neutral tabular" style="min-width:5.5rem;justify-content:center;">{{ format_date(log.performed_at) }}</span>
+                    <span class="item-main">
+                        <span class="item-title d-block text-truncate">{{ log.summary }}{% if log.is_important %} <span class="badge-soft tone-danger ms-1">重要</span>{% endif %}</span>
+                        <span class="item-meta"><span>{{ log.site.name }}</span><span class="divider-dot">{{ log.category }}</span>{% if not log.is_visible_to_client %}<span class="divider-dot">非公開</span>{% endif %}</span>
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            {{ ui.empty_state('journal-plus', 'まだ記録がありません', '作業を行ったら記録しておくと、クライアントの画面と月次レポートに反映されます。', '/admin/logs/new', labels.label_log ~ 'を記録') }}
+            {% endif %}
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header bg-primary text-white">最近の保守ログ</div>
-            <div class="card-body">
-                {% if recent_logs %}
-                <ul class="list-group list-group-flush">
-                    {% for log in recent_logs %}
-                    <li class="list-group-item">
-                        <small class="text-muted">{{ format_date(log.performed_at) }}</small>
-                        <strong>{{ log.site.name }}</strong>: {{ log.summary }}
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted">ログはありません。</p>
-                {% endif %}
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="bi bi-inbox"></i>対応が必要な{{ labels.label_request }}</h2>
+                <a href="/admin/requests" class="card-link-more">受信箱へ</a>
             </div>
+            {% if open_requests %}
+            <div class="item-list">
+                {% for req in open_requests %}
+                <a href="/admin/requests/{{ req.id }}">
+                    <span class="item-main">
+                        <span class="d-flex gap-2 align-items-center mb-1">{{ ui.status_badge(req.status) }}{{ ui.priority_badge(req.priority) }}</span>
+                        <span class="item-title d-block text-truncate">{{ req.subject }}</span>
+                        <span class="item-meta"><span>{{ req.client.display_name }}</span><span class="divider-dot">{{ format_datetime(req.updated_at) }}</span></span>
+                    </span>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            {{ ui.empty_state('inbox', '未対応の' ~ labels.label_request ~ 'はありません') }}
+            {% endif %}
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-function hideAlert(siteId) {
-    const row = document.querySelector(`.alert-row[data-site-id="${siteId}"]`);
-    if (row) {
-        row.style.display = 'none';
-        
-        // セッションストレージ等で状態保持しても良いが、
-        // 「今回のみ（リロードまで）」ならDOM操作だけで十分。
-        // リロード後も非表示にするなら localStorage 等を利用。
-    }
-}
-</script>
 {% endblock %}

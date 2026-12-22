@@ -1,82 +1,60 @@
 {% extends "layout.html" %}
-{% block title %}サイト管理 - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}サイト{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>サイト一覧</h2>
-    <a href="/admin/sites/new" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> 新規作成
-    </a>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <form action="/admin/sites" method="get" class="row g-3">
-            <div class="col-md-3">
-                <select name="client_id" class="form-select">
-                    <option value="">全てのクライアント</option>
-                    {% for client in clients %}
-                    <option value="{{ client.id }}" {% if selected_client_id == client.id|string %}selected{% endif %}>{{ client.display_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <input type="text" name="q" class="form-control" placeholder="サイト名で検索..." value="{{ q or '' }}">
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-secondary w-100">検索・絞り込み</button>
-            </div>
-            {% if selected_client_id or q %}
-            <div class="col-md-1">
-                <a href="/admin/sites" class="btn btn-link text-decoration-none">クリア</a>
-            </div>
-            {% endif %}
-        </form>
-    </div>
-</div>
+{% call ui.page_header('サイト', '保守対象のWebサイトの一覧です。') %}
+<a href="/admin/sites/new{% if selected_client_id %}?client_id={{ selected_client_id }}{% endif %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i>サイトを登録</a>
+{% endcall %}
 
 <div class="card">
+    <div class="card-header">
+        <form action="/admin/sites" method="get" class="d-flex flex-wrap gap-2 flex-grow-1" role="search">
+            <select name="client_id" class="form-select form-select-sm" style="max-width: 220px;" aria-label="クライアントで絞り込み" data-autosubmit>
+                <option value="">すべてのクライアント</option>
+                {% for client in clients %}
+                <option value="{{ client.id }}" {% if selected_client_id == client.id|string %}selected{% endif %}>{{ client.display_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="search" name="q" class="form-control form-control-sm" style="max-width: 240px;" placeholder="サイト名で検索" value="{{ q or '' }}" aria-label="サイト名で検索">
+            <button type="submit" class="btn btn-sm btn-light"><i class="bi bi-search"></i>検索</button>
+            {% if selected_client_id or q %}<a href="/admin/sites" class="btn btn-sm btn-ghost">クリア</a>{% endif %}
+        </form>
+    </div>
+    {% if sites %}
     <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>ID</th>
-                    <th>クライアント</th>
-                    <th>サイト名</th>
-                    <th>契約情報</th>
-                    <th>ドメイン/SSL期限</th>
-                    <th>操作</th>
-                </tr>
+        <table class="table table-hover">
+            <thead>
+                <tr><th>サイト</th><th>契約</th><th>ドメイン期限</th><th>SSL期限</th><th class="text-end">操作</th></tr>
             </thead>
             <tbody>
                 {% for site in sites %}
-                <tr style="cursor: pointer;" onclick="location.href='/admin/sites/{{ site.id }}'">
-                    <td>{{ site.id }}</td>
-                    <td>{{ site.client.display_name }}</td>
-                    <td>{{ site.name }}<br><small><a href="{{ site.url|safe_url }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">{{ site.url }}</a></small></td>
+                <tr data-href="/admin/sites/{{ site.id }}" class="{{ '' if site.is_active else 'row-muted' }}">
                     <td>
-                        {{ site.contract_type }}<br>
-                        <small>更新日: {{ format_date(site.renewal_date) }}</small>
+                        <a href="/admin/sites/{{ site.id }}" class="cell-title link-plain">{{ site.name }}</a>
+                        {% if not site.is_active %}<span class="badge-soft tone-neutral ms-1">停止中</span>{% endif %}
+                        <div class="cell-sub">{{ site.client.display_name }}{% if site.url %} ・ {{ site.url }}{% endif %}</div>
                     </td>
                     <td>
-                        D: <span class="badge bg-{{ get_alert_level(site.domain_expire_date) }}">{{ format_date(site.domain_expire_date) }}</span><br>
-                        S: <span class="badge bg-{{ get_alert_level(site.ssl_expire_date) }}">{{ format_date(site.ssl_expire_date) }}</span>
+                        <div class="small">{{ site.contract_type or '—' }}</div>
+                        {% if site.renewal_date %}<div class="cell-sub">更新 {{ format_date(site.renewal_date) }}</div>{% endif %}
                     </td>
-                    <td onclick="event.stopPropagation();">
-                        <div class="btn-group">
-                            <a href="/admin/sites/{{ site.id }}" class="btn btn-sm btn-outline-primary">編集</a>
-                            <a href="/admin/sites/{{ site.id }}/logs" class="btn btn-sm btn-outline-info">ログ</a>
-                            <a href="/admin/sites/{{ site.id }}/notices" class="btn btn-sm btn-outline-warning">注意</a>
-                            <a href="/admin/sites/{{ site.id }}/files" class="btn btn-sm btn-outline-secondary">ファイル</a>
+                    <td>{{ ui.expiry(site.domain_expire_date, compact=True) }}</td>
+                    <td>{{ ui.expiry(site.ssl_expire_date, compact=True) }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="/admin/sites/{{ site.id }}/logs/new" class="btn btn-sm btn-light" title="{{ labels.label_log }}を記録"><i class="bi bi-journal-plus"></i><span class="d-none d-xl-inline">記録</span></a>
+                            <a href="/admin/sites/{{ site.id }}/edit" class="btn btn-sm btn-ghost btn-icon" title="編集" aria-label="編集"><i class="bi bi-pencil"></i></a>
                         </div>
                     </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">サイトが見つかりません。</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% elif q or selected_client_id %}
+    {{ ui.empty_state('search', '条件に一致するサイトはありません') }}
+    {% else %}
+    {{ ui.empty_state('globe2', 'サイトが登録されていません', '保守対象のサイトを登録すると、期限の管理や作業記録ができるようになります。', '/admin/sites/new', 'サイトを登録') }}
+    {% endif %}
 </div>
 {% endblock %}

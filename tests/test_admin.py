@@ -18,8 +18,8 @@ def test_client_crud(auth_client, admin_user):
     client = Client.get(name='Test Client')
     
     # 編集
-    auth_client.get_with_csrf(f'/admin/clients/{client.id}')
-    res = auth_client.post_with_csrf(f'/admin/clients/{client.id}', {
+    auth_client.get_with_csrf(f'/admin/clients/{client.id}/edit')
+    res = auth_client.post_with_csrf(f'/admin/clients/{client.id}/edit', {
         'name': 'Updated Client',
         'display_name': 'Updated Display',
         'client_memo': 'Updated Memo'
@@ -46,8 +46,8 @@ def test_site_crud(auth_client, admin_user, client_factory):
     site = Site.get(name='Test Site')
     
     # 編集
-    auth_client.get_with_csrf(f'/admin/sites/{site.id}')
-    res = auth_client.post_with_csrf(f'/admin/sites/{site.id}', {
+    auth_client.get_with_csrf(f'/admin/sites/{site.id}/edit')
+    res = auth_client.post_with_csrf(f'/admin/sites/{site.id}/edit', {
         'client_id': client.id,
         'name': 'Updated Site',
         'url': 'http://updated.com'

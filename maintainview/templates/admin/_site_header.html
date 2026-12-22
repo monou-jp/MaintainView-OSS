@@ -1,0 +1,28 @@
+{# サイト詳細の共通ヘッダー（site, tab, tab_counts が必要） #}
+{% import "_macros.html" as ui with context %}
+<nav aria-label="パンくずリスト">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/admin/clients/{{ site.client_id }}">{{ site.client.display_name }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ site.name }}</li>
+    </ol>
+</nav>
+<div class="entity-header">
+    <span class="entity-icon tone-info"><i class="bi bi-globe2"></i></span>
+    <div class="flex-grow-1 min-w-0">
+        <h1 class="d-flex align-items-center gap-2 flex-wrap">{{ site.name }} {{ ui.active_badge(site.is_active, '保守中', '停止中') }}</h1>
+        <div class="entity-meta">
+            {% if site.url %}<a href="{{ site.url|safe_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {{ site.url }}</a>{% endif %}
+            {% if site.contract_type %}<span><i class="bi bi-file-earmark-text"></i> {{ site.contract_type }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="page-actions">
+        <a href="/admin/sites/{{ site.id }}/edit" class="btn btn-light"><i class="bi bi-pencil"></i>編集</a>
+        <a href="/admin/sites/{{ site.id }}/logs/new" class="btn btn-primary"><i class="bi bi-journal-plus"></i>{{ labels.label_log }}を記録</a>
+    </div>
+</div>
+<div class="tabs">
+    <a href="/admin/sites/{{ site.id }}" class="{{ 'active' if tab == 'overview' }}"><i class="bi bi-grid"></i>概要</a>
+    <a href="/admin/sites/{{ site.id }}/logs" class="{{ 'active' if tab == 'logs' }}"><i class="bi bi-journal-text"></i>{{ labels.label_log }}<span class="count">{{ tab_counts.logs }}</span></a>
+    <a href="/admin/sites/{{ site.id }}/notices" class="{{ 'active' if tab == 'notices' }}"><i class="bi bi-megaphone"></i>{{ labels.label_next_plan }}・{{ labels.label_caution }}<span class="count">{{ tab_counts.notices }}</span></a>
+    <a href="/admin/sites/{{ site.id }}/files" class="{{ 'active' if tab == 'files' }}"><i class="bi bi-folder2"></i>{{ labels.label_files }}<span class="count">{{ tab_counts.files }}</span></a>
+</div>

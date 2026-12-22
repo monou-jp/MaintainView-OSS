@@ -1,53 +1,19 @@
 {% extends "layout.html" %}
-{% block title %}{{ labels.label_log }} - 全サイト{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_report }}{% endblock %}
 {% block content %}
-<h2 class="mb-4">{{ labels.label_log }}</h2>
+{% call ui.page_header(labels.label_report, '全サイトの作業内容を月ごとに表示しています。') %}
+{{ ui.month_nav(selected_month, prev_month, next_month) }}
+{% endcall %}
 
-<div class="card mb-4">
-    <div class="card-body">
-        <form action="" method="get" class="row g-3 align-items-center">
-            <div class="col-auto">
-                <a href="?month={{ prev_month }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-chevron-left"></i> 前月
-                </a>
-            </div>
-            <div class="col-auto">
-                <input type="month" name="month" class="form-control" value="{{ selected_month }}" onchange="this.form.submit()">
-            </div>
-            <div class="col-auto">
-                <a href="?month={{ next_month }}" class="btn btn-outline-secondary">
-                    次月 <i class="bi bi-chevron-right"></i>
-                </a>
-            </div>
-            <div class="col-auto ms-auto">
-                <span class="badge bg-primary fs-6">{{ selected_month }} 分を表示中</span>
-            </div>
-        </form>
+<div class="card">
+    {% if logs %}
+    <div class="card-header"><span class="small text-muted">{{ logs|length }} 件の作業</span>
+        {% if app_settings.show_monthly_report %}<a href="/client/reports/monthly?month={{ selected_month }}" class="card-link-more"><i class="bi bi-file-earmark-bar-graph"></i> この月のレポート</a>{% endif %}
     </div>
+    {% with show_site=True %}{% include "client/_log_timeline.html" %}{% endwith %}
+    {% else %}
+    {{ ui.empty_state('journal', 'この月の記録はありません', '前月・次月に切り替えてご確認ください。') }}
+    {% endif %}
 </div>
-
-{% if logs %}
-<h4 class="mb-3">{{ labels.label_report }}</h4>
-<div class="row">
-    {% for log in logs %}
-    <div class="col-12 mb-3">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                    <h5 class="card-title mb-0">{{ log.summary }}</h5>
-                    <span class="text-muted">{{ format_date(log.performed_at) }}</span>
-                </div>
-                {% if not site %}
-                <p class="small text-primary mb-2">サイト: {{ log.site.name }}</p>
-                {% endif %}
-                <p class="card-text small">{{ log.details | nl2br }}</p>
-                <span class="badge bg-light text-dark">カテゴリ: {{ log.category }}</span>
-            </div>
-        </div>
-    </div>
-    {% endfor %}
-</div>
-{% else %}
-<div class="alert alert-light">指定された期間のログはありません。</div>
-{% endif %}
 {% endblock %}

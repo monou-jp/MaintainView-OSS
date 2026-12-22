@@ -12,17 +12,30 @@ from peewee import DoesNotExist
 from . import __version__, settings
 from .models import SharedFile, User, init_db, open_database
 
+PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(PACKAGE_DIR, 'static')
+
 # テンプレート設定（自動エスケープを必ず有効にする）
-TEMPLATE_PATH.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates'))
+TEMPLATE_PATH.insert(0, os.path.join(PACKAGE_DIR, 'templates'))
+
+
+def _asset_version():
+    """静的ファイルのキャッシュ更新用（バージョン + 最終更新時刻）。"""
+    try:
+        mtime = max(int(os.path.getmtime(os.path.join(STATIC_DIR, f))) for f in os.listdir(STATIC_DIR))
+    except (OSError, ValueError):
+        mtime = 0
+    return f"{__version__}.{mtime}"
 
 
 def _configure_templates():
-    from .utils import format_date, get_alert_level, nl2br, safe_url
+    from .utils import days_until, filesize, format_date, format_datetime, get_alert_level, nl2br, safe_url
     Jinja2Template.settings = {
         'autoescape': True,
-        'filters': {'nl2br': nl2br, 'safe_url': safe_url},
-        'globals': {'format_date': format_date, 'get_alert_level': get_alert_level,
-                    'app_version': __version__},
+        'filters': {'nl2br': nl2br, 'safe_url': safe_url, 'filesize': filesize},
+        'globals': {'format_date': format_date, 'format_datetime': format_datetime,
+                    'get_alert_level': get_alert_level, 'days_until': days_until,
+                    'app_version': __version__, 'asset_version': _asset_version()},
     }
 
 
@@ -61,7 +74,7 @@ def security_headers():
     response.set_header('X-Content-Type-Options', 'nosniff')
     response.set_header('X-Frame-Options', 'DENY')
     response.set_header('Referrer-Policy', 'same-origin')
-    if request.path != '/api/version':
+    if not request.path.startswith('/static/') and request.path != '/api/version':
         response.set_header('Cache-Control', 'no-store')
 
 
@@ -79,6 +92,7 @@ for _app in (app, admin_app, client_app):
 def _base_context(**extra):
     ctx = {
         'current_user': get_current_user(),
+        'labels': get_display_labels(),
         'csrf_token': generate_csrf_token(),
         'read_only_mode': settings.READ_ONLY_MODE,
         'messages': get_flash(),
@@ -206,6 +220,14 @@ def download_file(token):
     res.set_header('Content-Disposition', _content_disposition(f.original_filename))
     res.set_header('X-Content-Type-Options', 'nosniff')
     res.set_header('Cache-Control', 'private, no-store')
+    return res
+
+
+@app.route('/static/<filepath:path>')
+def static_assets(filepath):
+    res = static_file(filepath, root=STATIC_DIR)
+    if not isinstance(res, HTTPError):
+        res.set_header('Cache-Control', 'public, max-age=604800')
     return res
 
 

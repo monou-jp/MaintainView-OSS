@@ -55,6 +55,22 @@ def format_date(date_val):
     return date_val
 
 
+def format_datetime(value):
+    if not value:
+        return ""
+    if isinstance(value, datetime.datetime):
+        return value.strftime('%Y-%m-%d %H:%M')
+    return format_date(value)
+
+
+def filesize(num):
+    num = num or 0
+    for unit in ('B', 'KB', 'MB'):
+        if num < 1024 or unit == 'MB':
+            return f"{num:.0f} {unit}" if unit == 'B' else f"{num:.1f} {unit}"
+        num /= 1024
+
+
 def _parse_year_month(year_month):
     if year_month and re.fullmatch(r'\d{4}-\d{1,2}', year_month):
         year, month = map(int, year_month.split('-'))

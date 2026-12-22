@@ -14,7 +14,7 @@ from .models import (
 )
 from .reports import build_monthly_report
 from .utils import (
-    FormError, days_until, form_bool, form_date, form_get, form_required, form_url, generate_file_token,
+    FormError, days_until, form_bool, get_month_range, normalize_month, form_date, form_get, form_required, form_url, generate_file_token,
     get_alert_level, get_app_settings, get_display_labels, get_flash, has_upload, save_uploaded_file,
     set_flash,
 )
@@ -32,6 +32,7 @@ def get_common_context(active_page=None):
         'messages': get_flash(),
         'request': request,
         'read_only_mode': settings.READ_ONLY_MODE,
+        'new_request_count': Request.select().where(Request.status == 'new').count(),
     }
 
 
@@ -64,10 +65,22 @@ def admin_dashboard():
     # 1. 警告(7日以内)を最優先, 2. 期限が近い順
     alerts.sort(key=lambda x: (x['priority'], x['days_to_expire']))
 
-    recent_logs = MaintenanceLog.select().order_by(MaintenanceLog.performed_at.desc()).limit(10)
+    recent_logs = (MaintenanceLog.select()
+                   .order_by(MaintenanceLog.performed_at.desc(), MaintenanceLog.id.desc()).limit(8))
+    open_requests = (Request.select().where(Request.status != 'done')
+                     .order_by(Request.status == 'in_progress', Request.updated_at.desc()).limit(6))
+    start_date, end_date = get_month_range()
+    stats = {
+        'clients': Client.select().where(Client.is_active == True).count(),  # noqa: E712
+        'sites': Site.select().where(Site.is_active == True).count(),  # noqa: E712
+        'month_logs': MaintenanceLog.select().where(
+            (MaintenanceLog.performed_at >= start_date) & (MaintenanceLog.performed_at <= end_date)).count(),
+        'open_requests': Request.select().where(Request.status != 'done').count(),
+        'alerts': len(alerts),
+    }
 
     ctx = get_common_context('admin_dashboard')
-    ctx.update({'alerts': alerts, 'recent_logs': recent_logs})
+    ctx.update({'alerts': alerts, 'recent_logs': recent_logs, 'open_requests': open_requests, 'stats': stats})
     return ctx
 
 # ---------------------------------------------------------------------------
@@ -108,15 +121,31 @@ def admin_client_new():
         except FormError as e:
             _flash_error_and_redirect(e, '/admin/clients/new')
         client.save()
-        set_flash("クライアントを登録しました。", "success")
-        redirect('/admin/clients')
+        set_flash("クライアントを登録しました。続けてサイトとログイン用ユーザーを登録してください。", "success")
+        redirect(f'/admin/clients/{client.id}')
 
     ctx = get_common_context('admin_clients')
     ctx.update({'client': None})
     return ctx
 
 
-@admin_app.route('/clients/<id:int>', method=['GET', 'POST'])
+@admin_app.route('/clients/<id:int>')
+@login_required(role='admin')
+@jinja2_view('admin/client_detail.html')
+def admin_client_detail(id):
+    client = Client.get_by_id(id)
+    ctx = get_common_context('admin_clients')
+    ctx.update({
+        'client': client,
+        'tab': 'overview',
+        'sites': Site.select().where(Site.client == client).order_by(Site.is_active.desc(), Site.name),
+        'users': User.select().where(User.client == client),
+        'requests': Request.select().where(Request.client == client).order_by(Request.updated_at.desc()).limit(5),
+    })
+    return ctx
+
+
+@admin_app.route('/clients/<id:int>/edit', method=['GET', 'POST'])
 @login_required(role='admin')
 @jinja2_view('admin/client_form.html')
 def admin_client_edit(id):
@@ -126,10 +155,10 @@ def admin_client_edit(id):
         try:
             _apply_client_form(client)
         except FormError as e:
-            _flash_error_and_redirect(e, f'/admin/clients/{id}')
+            _flash_error_and_redirect(e, f'/admin/clients/{id}/edit')
         client.save()
         set_flash("クライアントを更新しました。", "success")
-        redirect('/admin/clients')
+        redirect(f'/admin/clients/{id}')
 
     ctx = get_common_context('admin_clients')
     ctx.update({'client': client})
@@ -164,7 +193,8 @@ def admin_client_users(id):
         redirect(f'/admin/clients/{id}/users')
 
     ctx = get_common_context('admin_clients')
-    ctx.update({'client': client, 'users': User.select().where(User.client == client)})
+    ctx.update({'client': client, 'tab': 'users', 'users': User.select().where(User.client == client),
+                'password_min_length': settings.PASSWORD_MIN_LENGTH})
     return ctx
 
 
@@ -257,7 +287,7 @@ def admin_site_new():
             _flash_error_and_redirect(e, '/admin/sites/new')
         site.save()
         set_flash("サイトを登録しました。", "success")
-        redirect('/admin/sites')
+        redirect(f'/admin/sites/{site.id}')
 
     ctx = get_common_context('admin_sites')
     ctx.update({'site': None, 'clients': Client.select(),
@@ -265,7 +295,41 @@ def admin_site_new():
     return ctx
 
 
-@admin_app.route('/sites/<id:int>', method=['GET', 'POST'])
+def _site_context(site, tab):
+    ctx = get_common_context('admin_sites')
+    ctx.update({
+        'site': site,
+        'tab': tab,
+        'tab_counts': {
+            'logs': MaintenanceLog.select().where(MaintenanceLog.site == site).count(),
+            'notices': Notice.select().where(Notice.site == site).count(),
+            'files': SharedFile.select().where(
+                (SharedFile.site == site) & (SharedFile.is_deleted == False)).count(),  # noqa: E712
+        },
+    })
+    return ctx
+
+
+@admin_app.route('/sites/<id:int>')
+@login_required(role='admin')
+@jinja2_view('admin/site_detail.html')
+def admin_site_detail(id):
+    site = Site.get_by_id(id)
+    ctx = _site_context(site, 'overview')
+    today = datetime.date.today()
+    ctx.update({
+        'recent_logs': MaintenanceLog.select().where(MaintenanceLog.site == site)
+        .order_by(MaintenanceLog.performed_at.desc(), MaintenanceLog.id.desc()).limit(5),
+        'active_notices': Notice.select().where(
+            (Notice.site == site)
+            & ((Notice.start_date.is_null()) | (Notice.start_date <= today))
+            & ((Notice.end_date.is_null()) | (Notice.end_date >= today))),
+        'requests': Request.select().where(Request.site == site).order_by(Request.updated_at.desc()).limit(5),
+    })
+    return ctx
+
+
+@admin_app.route('/sites/<id:int>/edit', method=['GET', 'POST'])
 @login_required(role='admin')
 @jinja2_view('admin/site_form.html')
 def admin_site_edit(id):
@@ -275,10 +339,10 @@ def admin_site_edit(id):
         try:
             _apply_site_form(site)
         except FormError as e:
-            _flash_error_and_redirect(e, f'/admin/sites/{id}')
+            _flash_error_and_redirect(e, f'/admin/sites/{id}/edit')
         site.save()
         set_flash("サイトを更新しました。", "success")
-        redirect('/admin/sites')
+        redirect(f'/admin/sites/{id}')
 
     ctx = get_common_context('admin_sites')
     ctx.update({'site': site, 'clients': Client.select()})
@@ -298,8 +362,8 @@ def admin_site_logs(id):
     query = MaintenanceLog.select().where(MaintenanceLog.site == site)
     if q:
         query = query.where(MaintenanceLog.summary.contains(q) | MaintenanceLog.details.contains(q))
-    ctx = get_common_context('admin_sites')
-    ctx.update({'site': site, 'logs': query.order_by(MaintenanceLog.performed_at.desc()), 'q': q})
+    ctx = _site_context(site, 'logs')
+    ctx.update({'logs': query.order_by(MaintenanceLog.performed_at.desc(), MaintenanceLog.id.desc()), 'q': q})
     return ctx
 
 
@@ -314,9 +378,14 @@ def _apply_log_form(log):
 
 
 def _log_form_context(site, log=None, prefill=None):
-    ctx = get_common_context('admin_sites')
+    ctx = get_common_context('admin_logs' if site is None else 'admin_sites')
+    site_choices = []
+    if site is None:
+        site_choices = (Site.select(Site, Client).join(Client).where(Site.is_active == True)  # noqa: E712
+                        .order_by(Client.display_name, Site.name))
     ctx.update({
-        'site': site, 'log': log, 'prefill': prefill,
+        'site': site, 'log': log, 'prefill': prefill, 'site_choices': site_choices,
+        'preselected_site_id': request.query.getunicode('site_id', ''),
         'templates': LogTemplate.select().where(LogTemplate.is_active == True).order_by(LogTemplate.name),  # noqa: E712
         'today_str': datetime.date.today().strftime('%Y-%m-%d'),
     })
@@ -343,6 +412,54 @@ def admin_log_new(id):
         redirect(f'/admin/sites/{id}/logs')
 
     return _log_form_context(site)
+
+
+@admin_app.route('/logs')
+@login_required(role='admin')
+@jinja2_view('admin/logs.html')
+def admin_logs():
+    """全サイト横断の保守ログ一覧。"""
+    client_id = request.query.getunicode('client_id', '')
+    month = request.query.getunicode('month', '')
+    q = request.query.getunicode('q', '').strip()
+    query = MaintenanceLog.select(MaintenanceLog, Site, Client).join(Site).join(Client)
+    if client_id.isdigit():
+        query = query.where(Site.client == int(client_id))
+    if month:
+        month = normalize_month(month)
+        start_date, end_date = get_month_range(month)
+        query = query.where((MaintenanceLog.performed_at >= start_date) & (MaintenanceLog.performed_at <= end_date))
+    if q:
+        query = query.where(MaintenanceLog.summary.contains(q) | MaintenanceLog.details.contains(q))
+    ctx = get_common_context('admin_logs')
+    ctx.update({
+        'logs': query.order_by(MaintenanceLog.performed_at.desc(), MaintenanceLog.id.desc()).limit(200),
+        'clients': Client.select().order_by(Client.display_name),
+        'selected_client_id': client_id, 'month': month, 'q': q,
+    })
+    return ctx
+
+
+@admin_app.route('/logs/new', method=['GET', 'POST'])
+@login_required(role='admin')
+@jinja2_view('admin/log_form.html')
+def admin_log_new_any():
+    """サイトを選んで保守ログを記録する（ダッシュボード等からのクイック登録）。"""
+    if request.method == 'POST':
+        check_csrf_token()
+        site_id = form_get('site_id')
+        site = Site.get_or_none(Site.id == int(site_id)) if site_id.isdigit() else None
+        if site is None:
+            _flash_error_and_redirect("対象サイトを選択してください。", '/admin/logs/new')
+        log = MaintenanceLog(site=site, created_by=get_current_user())
+        try:
+            _apply_log_form(log)
+        except FormError as e:
+            _flash_error_and_redirect(e, '/admin/logs/new')
+        log.save()
+        set_flash(f"「{site.name}」に保守ログを登録しました。", "success")
+        redirect(f'/admin/sites/{site.id}/logs')
+    return _log_form_context(None)
 
 
 @admin_app.route('/logs/<log_id:int>/edit', method=['GET', 'POST'])
@@ -558,8 +675,9 @@ def admin_settings():
 @jinja2_view('admin/site_notices.html')
 def admin_site_notices(id):
     site = Site.get_by_id(id)
-    ctx = get_common_context('admin_sites')
-    ctx.update({'site': site, 'notices': Notice.select().where(Notice.site == site).order_by(Notice.created_at.desc())})
+    ctx = _site_context(site, 'notices')
+    ctx.update({'notices': Notice.select().where(Notice.site == site).order_by(Notice.created_at.desc()),
+                'today': datetime.date.today()})
     return ctx
 
 
@@ -658,10 +776,11 @@ def admin_site_files(id):
     if not show_deleted:
         query = query.where(SharedFile.is_deleted == False)  # noqa: E712
 
-    ctx = get_common_context('admin_sites')
+    ctx = _site_context(site, 'files')
     ctx.update({
-        'site': site,
         'files': query.order_by(SharedFile.id.desc()),
+        'max_upload_mb': settings.MAX_UPLOAD_BYTES // 1024 // 1024,
+        'allowed_extensions': ' '.join(sorted(settings.ALLOWED_EXTENSIONS)),
         'show_deleted': show_deleted,
         'generate_file_token': generate_file_token,
     })

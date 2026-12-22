@@ -1,75 +1,111 @@
 {% extends "layout.html" %}
-{% block title %}サイト編集 - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ 'サイトの編集' if site else 'サイトの登録' }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/sites">サイト一覧</a></li>
-    <li class="breadcrumb-item active">{% if site %}編集{% else %}新規{% endif %}</li>
-  </ol>
-</nav>
+{% if site %}
+{{ ui.page_header('サイトの編集', None, [(site.client.display_name, '/admin/clients/' ~ site.client_id), (site.name, '/admin/sites/' ~ site.id)]) }}
+{% else %}
+{{ ui.page_header('サイトの登録', None, [('サイト', '/admin/sites')]) }}
+{% endif %}
 
-<div class="card p-4">
-    <form action="{% if site %}/admin/sites/{{ site.id }}{% else %}/admin/sites/new{% endif %}" method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">クライアント</label>
-                <select name="client_id" class="form-select" required>
-                    {% for client in clients %}
-                    <option value="{{ client.id }}" {% if (site and site.client_id == client.id) or (not site and preselected_client_id == client.id|string) %}selected{% endif %}>{{ client.display_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">サイト名</label>
-                <input type="text" name="name" class="form-control" value="{{ site.name if site else '' }}" required>
-            </div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">URL</label>
-            <input type="url" name="url" class="form-control" value="{{ site.url if site else '' }}">
-        </div>
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">契約種別</label>
-                <input type="text" name="contract_type" class="form-control" value="{{ site.contract_type if site else '' }}" placeholder="例: 月次保守">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">契約開始日</label>
-                <input type="date" name="contract_start_date" class="form-control" value="{{ format_date(site.contract_start_date) if site else '' }}">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">契約終了日</label>
-                <input type="date" name="contract_end_date" class="form-control" value="{{ format_date(site.contract_end_date) if site else '' }}">
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">次回更新日</label>
-                <input type="date" name="renewal_date" class="form-control" value="{{ format_date(site.renewal_date) if site else '' }}">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">ドメイン期限</label>
-                <input type="date" name="domain_expire_date" class="form-control" value="{{ format_date(site.domain_expire_date) if site else '' }}">
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">SSL期限</label>
-                <input type="date" name="ssl_expire_date" class="form-control" value="{{ format_date(site.ssl_expire_date) if site else '' }}">
-            </div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">クライアント向けノート</label>
-            <textarea name="client_note" class="form-control" rows="3">{{ site.client_note if site else '' }}</textarea>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">内部用ノート</label>
-            <textarea name="internal_note" class="form-control" rows="3">{{ site.internal_note if site else '' }}</textarea>
-        </div>
-        <div class="mb-3 form-check">
-            <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {% if not site or site.is_active %}checked{% endif %}>
-            <label class="form-check-label" for="isActive">有効</label>
-        </div>
-        <button type="submit" class="btn btn-primary">保存</button>
-    </form>
+{% if not clients %}
+<div class="card" style="max-width: 760px;">
+    {{ ui.empty_state('building-add', '先にクライアントを登録してください', 'サイトはいずれかのクライアントに所属させる必要があります。', '/admin/clients/new', 'クライアントを登録') }}
 </div>
+{% else %}
+<form action="{{ '/admin/sites/' ~ site.id ~ '/edit' if site else '/admin/sites/new' }}" method="post" data-unsaved-warning>
+    {{ ui.csrf() }}
+    <div class="card" style="max-width: 860px;">
+        <div class="card-body">
+            <div class="form-section">
+                <div class="form-section-title">基本情報</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_id">クライアント{{ ui.req() }}</label>
+                        <select id="client_id" name="client_id" class="form-select" required>
+                            <option value="">選択してください</option>
+                            {% for client in clients %}
+                            <option value="{{ client.id }}" {% if (site and site.client_id == client.id) or (not site and preselected_client_id == client.id|string) %}selected{% endif %}>{{ client.display_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="name">サイト名{{ ui.req() }}</label>
+                        <input type="text" id="name" name="name" class="form-control" value="{{ site.name if site else '' }}" placeholder="例: コーポレートサイト" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="url">URL{{ ui.req(True) }}</label>
+                        <input type="url" id="url" name="url" class="form-control" value="{{ site.url if site and site.url else '' }}" placeholder="https://example.com">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">契約</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="contract_type">契約種別{{ ui.req(True) }}</label>
+                        <input type="text" id="contract_type" name="contract_type" class="form-control" value="{{ site.contract_type if site and site.contract_type else '' }}" placeholder="例: 月次保守プラン" list="contractTypes">
+                        <datalist id="contractTypes"><option value="月次保守"><option value="年間保守"><option value="スポット対応"></datalist>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="renewal_date">{{ labels.label_renewal_date }}{{ ui.req(True) }}</label>
+                        <input type="date" id="renewal_date" name="renewal_date" class="form-control" value="{{ format_date(site.renewal_date) if site else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="contract_start_date">契約開始日{{ ui.req(True) }}</label>
+                        <input type="date" id="contract_start_date" name="contract_start_date" class="form-control" value="{{ format_date(site.contract_start_date) if site else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="contract_end_date">契約終了日{{ ui.req(True) }}</label>
+                        <input type="date" id="contract_end_date" name="contract_end_date" class="form-control" value="{{ format_date(site.contract_end_date) if site else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">期限の管理</div>
+                <p class="small text-muted mt-n2">入力しておくと、期限が近づいたときにダッシュボードとクライアントの画面で警告されます。</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="domain_expire_date">{{ labels.label_domain_expire }}{{ ui.req(True) }}</label>
+                        <input type="date" id="domain_expire_date" name="domain_expire_date" class="form-control" value="{{ format_date(site.domain_expire_date) if site else '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="ssl_expire_date">{{ labels.label_ssl_expire }}{{ ui.req(True) }}</label>
+                        <input type="date" id="ssl_expire_date" name="ssl_expire_date" class="form-control" value="{{ format_date(site.ssl_expire_date) if site else '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">メモ</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="client_note">クライアント向け備考{{ ui.req(True) }}</label>
+                        <textarea id="client_note" name="client_note" class="form-control" rows="4">{{ site.client_note if site and site.client_note else '' }}</textarea>
+                        <div class="form-text">クライアントのサイト詳細画面に表示されます。</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="internal_note"><i class="bi bi-lock"></i> 社内メモ{{ ui.req(True) }}</label>
+                        <textarea id="internal_note" name="internal_note" class="form-control" rows="4" placeholder="サーバー情報の保管場所、注意点など">{{ site.internal_note if site and site.internal_note else '' }}</textarea>
+                        <div class="form-text">管理者だけが閲覧できます。パスワードそのものは書かないでください。</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <label class="switch-card">
+                    <input class="form-check-input" type="checkbox" role="switch" name="is_active" {% if not site or site.is_active %}checked{% endif %}>
+                    <span><span class="title">保守中</span><span class="desc">オフにすると、クライアントのサイト一覧とアラートの対象から外れます。</span></span>
+                </label>
+            </div>
+        </div>
+        <div class="form-actions">
+            <a href="{{ '/admin/sites/' ~ site.id if site else '/admin/sites' }}" class="btn btn-light">キャンセル</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>{{ '保存する' if site else '登録する' }}</button>
+        </div>
+    </div>
+</form>
+{% endif %}
 {% endblock %}

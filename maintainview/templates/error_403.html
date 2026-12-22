@@ -1,74 +1,38 @@
-{% extends "layout.html" %}
-
-{% block title %}アクセス禁止 (403) - 保守ポータル{% endblock %}
-
+{% extends "layout.html" if current_user else "auth_layout.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}アクセスが拒否されました{% endblock %}
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card border-danger">
-                <div class="card-header bg-danger text-white">
-                    <h4 class="mb-0"><i class="bi bi-exclamation-octagon-fill me-2"></i>アクセスが拒否されました (403 Forbidden)</h4>
-                </div>
-                <div class="card-body">
-                    <p class="lead">この操作を実行する権限がないか、システムの状態により制限されています。</p>
-                    
-                    <hr>
-                    
-                    <h5>確認事項</h5>
-                    <ul class="list-group list-group-flush mb-4">
-                        {% if read_only_mode %}
-                        <li class="list-group-item list-group-item-warning">
-                            <strong><i class="bi bi-info-circle-fill me-2"></i>読み取り専用（デモモード）:</strong><br>
-                            現在、システムは読み取り専用モードで動作しています。データの登録、更新、削除は行えません。
-                            システム詳細についてはこちらをご確認ください：<a href="https://monou.jp" target="_blank" rel="noopener">https://monou.jp</a>
-                        </li>
-                        {% endif %}
-                        <li class="list-group-item">
-                            <strong>ログイン状態:</strong><br>
-                            セッションが切れている可能性があります。一度ログアウトして再度ログインを試してください。
-                        </li>
-                        <li class="list-group-item">
-                            <strong>実行権限:</strong><br>
-                            管理者権限が必要な操作を一般ユーザーで行おうとしていないか確認してください。
-                        </li>
-                        <li class="list-group-item">
-                            <strong>CSRFトークンエラー:</strong><br>
-                            ブラウザの「戻る」ボタンを使用したり、長時間放置した後に送信した場合に発生することがあります。ページを再読み込みして再度お試しください。
-                        </li>
-                    </ul>
-                    
-                    <div class="text-center">
-                        <a href="/" class="btn btn-primary">ダッシュボードへ戻る</a>
-                        <form action="/logout" method="post" class="d-inline">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-outline-secondary ms-2">ログアウト</button>
-                        </form>
-                    </div>
-                </div>
-                <div class="card-footer text-muted">
-                    詳細なメッセージ: {{ error_message }}
-                </div>
+<div class="card mx-auto" style="max-width: 600px;">
+    <div class="card-body py-5 px-4">
+        <div class="text-center mb-4">
+            <div class="mx-auto mb-3 tone-danger" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.75rem;">
+                <i class="bi {% if read_only_mode and 'Read-only' in (error_message or '') %}bi-lock{% else %}bi-shield-exclamation{% endif %}"></i>
             </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
-
-{% block content_noauth %}
-{# ログインしていない場合でも同じエラー表示を使用 #}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 text-center">
-            <h1 class="display-1 text-danger">403</h1>
-            <h2>アクセス禁止</h2>
-            <p>{{ error_message }}</p>
-            {% if read_only_mode %}
-            <div class="alert alert-warning">
-                現在、システムは読み取り専用モード（デモモード）です。
-            </div>
+            <p class="text-muted small mb-1">エラー 403</p>
+            {% if read_only_mode and 'Read-only' in (error_message or '') %}
+            <h2 class="h4">読み取り専用（デモモード）のため変更できません</h2>
+            <p class="text-muted">このサイトはデモ用のため、データの登録・更新・削除はできません。</p>
+            {% elif 'CSRF' in (error_message or '') %}
+            <h2 class="h4">ページの有効期限が切れました</h2>
+            <p class="text-muted">ページを開いてから時間が経ったか、ブラウザの「戻る」で表示したページから送信された可能性があります。ページを再読み込みしてから、もう一度操作してください。</p>
+            {% else %}
+            <h2 class="h4">アクセスが拒否されました</h2>
+            <p class="text-muted">このページを表示する、またはこの操作を行う権限がありません。</p>
             {% endif %}
-            <a href="/login" class="btn btn-primary">ログイン画面へ</a>
+        </div>
+        <details class="small text-muted mb-4">
+            <summary>詳細</summary>
+            <div class="mt-2">{{ error_message }}</div>
+        </details>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <a href="javascript:history.back()" class="btn btn-light"><i class="bi bi-arrow-left"></i>前のページへ</a>
+            <a href="/" class="btn btn-primary"><i class="bi bi-house"></i>トップへ</a>
+            {% if current_user %}
+            <form action="/logout" method="post" class="d-inline">
+                {{ ui.csrf() }}
+                <button type="submit" class="btn btn-light"><i class="bi bi-box-arrow-right"></i>ログアウト</button>
+            </form>
+            {% endif %}
         </div>
     </div>
 </div>

@@ -1,78 +1,47 @@
 {% extends "layout.html" %}
-{% block title %}保守ログ - 管理者{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_log }} - {{ site.name }}{% endblock %}
 {% block content %}
-<nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="/admin/sites">サイト一覧</a></li>
-    <li class="breadcrumb-item active">{{ site.name }} ログ</li>
-  </ol>
-</nav>
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>{{ site.name }} 保守ログ</h2>
-    <a href="/admin/sites/{{ site.id }}/logs/new" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> ログ作成
-    </a>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" class="row g-3">
-            <div class="col-md-4">
-                <div class="input-group">
-                    <input type="text" name="q" class="form-control" placeholder="サマリーで検索..." value="{{ q or '' }}">
-                    <button class="btn btn-outline-secondary" type="submit">検索</button>
-                </div>
-            </div>
-            {% if q %}
-            <div class="col-md-2">
-                <a href="/admin/sites/{{ site.id }}/logs" class="btn btn-link text-decoration-none">クリア</a>
-            </div>
-            {% endif %}
-        </form>
-    </div>
-</div>
+{% include "admin/_site_header.html" %}
 
 <div class="card">
+    <div class="card-header">
+        <form method="get" class="d-flex gap-2 flex-grow-1" role="search" style="max-width: 420px;">
+            <input type="search" name="q" class="form-control form-control-sm" placeholder="概要・詳細で検索" value="{{ q or '' }}" aria-label="ログを検索">
+            <button class="btn btn-sm btn-light" type="submit"><i class="bi bi-search"></i>検索</button>
+            {% if q %}<a href="/admin/sites/{{ site.id }}/logs" class="btn btn-sm btn-ghost">クリア</a>{% endif %}
+        </form>
+    </div>
+    {% if logs %}
     <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>実施日</th>
-                    <th>カテゴリ</th>
-                    <th>概要</th>
-                    <th>公開</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
+        <table class="table table-hover">
+            <thead><tr><th>実施日</th><th>概要</th><th>カテゴリ</th><th>公開</th><th class="text-end">操作</th></tr></thead>
             <tbody>
                 {% for log in logs %}
-                <tr style="cursor: pointer;" onclick="location.href='/admin/logs/{{ log.id }}/edit'">
-                    <td>{{ format_date(log.performed_at) }}</td>
-                    <td>{{ log.category }}</td>
-                    <td>{{ log.summary }}</td>
+                <tr data-href="/admin/logs/{{ log.id }}/edit">
+                    <td class="tabular text-nowrap">{{ format_date(log.performed_at) }}</td>
                     <td>
-                        {% if log.is_visible_to_client %}
-                        <span class="badge bg-success">公開</span>
-                        {% else %}
-                        <span class="badge bg-secondary">非公開</span>
-                        {% endif %}
+                        <span class="cell-title">{{ log.summary }}</span>
+                        {% if log.is_important %}<span class="badge-soft tone-danger ms-1">重要</span>{% endif %}
+                        {% if log.details %}<div class="cell-sub text-clamp-2">{{ log.details }}</div>{% endif %}
                     </td>
-                    <td onclick="event.stopPropagation();">
-                        <a href="/admin/logs/{{ log.id }}/edit" class="btn btn-sm btn-outline-primary">編集</a>
-                        <form action="/admin/logs/{{ log.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('このログを削除しますか？');">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">削除</button>
-                        </form>
+                    <td><span class="badge-soft tone-neutral">{{ log.category }}</span></td>
+                    <td>{{ ui.visibility_badge(log.is_visible_to_client) }}</td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="/admin/logs/{{ log.id }}/edit" class="btn btn-sm btn-ghost btn-icon" title="編集" aria-label="編集"><i class="bi bi-pencil"></i></a>
+                            {{ ui.post_button('/admin/logs/' ~ log.id ~ '/delete', '', 'trash', 'btn btn-sm btn-ghost-danger btn-icon', 'この' ~ labels.label_log ~ 'を削除しますか？この操作は元に戻せません。', '削除') }}
+                        </div>
                     </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5" class="text-center py-4 text-muted">ログが見つかりません。</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% elif q %}
+    {{ ui.empty_state('search', '「' ~ q ~ '」に一致する記録はありません') }}
+    {% else %}
+    {{ ui.empty_state('journal-plus', 'まだ記録がありません', '作業を行ったら記録しましょう。公開した記録はクライアントの画面と月次レポートに表示されます。', '/admin/sites/' ~ site.id ~ '/logs/new', labels.label_log ~ 'を記録') }}
+    {% endif %}
 </div>
 {% endblock %}

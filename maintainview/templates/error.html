@@ -1,22 +1,24 @@
-{% extends "layout.html" %}
-{% block title %}エラー ({{ status_code }}) - 保守ポータル{% endblock %}
-{% macro error_body() %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8 text-center">
-            <h1 class="display-1 text-secondary">{{ status_code }}</h1>
-            <h2 class="h4 mb-3">
-                {% if status_code == 404 %}ページが見つかりません
-                {% elif status_code == 405 %}許可されていない操作です
-                {% elif status_code == 413 %}送信データが大きすぎます
-                {% elif status_code >= 500 %}サーバーエラー
-                {% else %}リクエストを処理できませんでした{% endif %}
-            </h2>
-            {% if error_message %}<p class="text-muted">{{ error_message }}</p>{% endif %}
-            <a href="/" class="btn btn-primary">トップへ戻る</a>
+{% extends "layout.html" if current_user else "auth_layout.html" %}
+{% block title %}エラー ({{ status_code }}){% endblock %}
+{% block content %}
+<div class="card mx-auto" style="max-width: 560px;">
+    <div class="card-body text-center py-5">
+        <div class="empty-icon mx-auto mb-3" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--mv-neutral-soft);font-size:1.75rem;color:#8a94a7;">
+            <i class="bi {% if status_code == 404 %}bi-search{% elif status_code >= 500 %}bi-bug{% else %}bi-exclamation-circle{% endif %}"></i>
+        </div>
+        <p class="text-muted small mb-1">エラー {{ status_code }}</p>
+        <h2 class="h4 mb-2">
+            {% if status_code == 404 %}ページが見つかりません
+            {% elif status_code == 405 %}この操作はできません
+            {% elif status_code == 413 %}送信データが大きすぎます
+            {% elif status_code >= 500 %}サーバーでエラーが発生しました
+            {% else %}リクエストを処理できませんでした{% endif %}
+        </h2>
+        {% if error_message %}<p class="text-muted mb-4">{{ error_message }}</p>{% endif %}
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <a href="javascript:history.back()" class="btn btn-light"><i class="bi bi-arrow-left"></i>前のページへ</a>
+            <a href="/" class="btn btn-primary"><i class="bi bi-house"></i>トップへ</a>
         </div>
     </div>
 </div>
-{% endmacro %}
-{% block content %}{{ error_body() }}{% endblock %}
-{% block content_noauth %}{{ error_body() }}{% endblock %}
+{% endblock %}

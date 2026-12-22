@@ -1,55 +1,29 @@
 {% extends "layout.html" %}
-
-{% block title %}依頼一覧 - 保守ポータル{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_request }}{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">{{ labels.label_request }}一覧</h1>
-    <div class="btn-toolbar mb-2 mb-md-0">
-        <a href="/client/requests/new" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> 新規依頼
-        </a>
-    </div>
-</div>
+{% call ui.page_header(labels.label_request, '修正のご依頼やご質問は、こちらからお送りください。') %}
+<a href="/client/requests/new" class="btn btn-primary"><i class="bi bi-send"></i>新しく{{ labels.label_request }}する</a>
+{% endcall %}
 
-{% if requests %}
-<div class="row">
-    {% for req in requests %}
-    <div class="col-12 mb-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                        <span class="badge {% if req.status == 'new' %}bg-danger{% elif req.status == 'in_progress' %}bg-primary{% else %}bg-secondary{% endif %} mb-2">
-                            {% if req.status == 'new' %}{{ labels.status_new }}{% elif req.status == 'in_progress' %}{{ labels.status_in_progress }}{% else %}{{ labels.status_done }}{% endif %}
-                        </span>
-                        {% if req.priority == 'high' %}
-                        <span class="badge bg-warning text-dark mb-2">急ぎ</span>
-                        {% endif %}
-                        <h5 class="card-title">
-                            <a href="/client/requests/{{ req.id }}" class="text-decoration-none text-dark">
-                                {{ req.subject }}
-                            </a>
-                        </h5>
-                    </div>
-                    <small class="text-muted">{{ format_date(req.updated_at) }}</small>
-                </div>
-                <p class="card-text text-truncate">{{ req.body }}</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <small class="text-muted">
-                        対象: {{ req.site.name if req.site else '全体' }}
-                    </small>
-                    <a href="/client/requests/{{ req.id }}" class="btn btn-sm btn-outline-primary">詳細を見る</a>
-                </div>
-            </div>
-        </div>
+<div class="card">
+    {% if requests %}
+    <div class="item-list">
+        {% for req in requests %}
+        <a href="/client/requests/{{ req.id }}">
+            <span class="item-main">
+                <span class="d-flex gap-2 align-items-center flex-wrap mb-1">{{ ui.status_badge(req.status) }}{{ ui.priority_badge(req.priority) }}<span class="item-title text-truncate">{{ req.subject }}</span></span>
+                <span class="item-meta">
+                    <span><i class="bi bi-globe2"></i> {{ req.site.name if req.site else '全体' }}</span>
+                    <span><i class="bi bi-chat"></i> やりとり {{ req.messages.count() }}件</span>
+                </span>
+            </span>
+            <span class="item-aside small text-muted tabular">{{ format_datetime(req.updated_at) }}</span>
+        </a>
+        {% endfor %}
     </div>
-    {% endfor %}
+    {% else %}
+    {{ ui.empty_state('chat-left-text', 'まだ' ~ labels.label_request ~ 'はありません', 'サイトの修正や気になる点があれば、お気軽にお送りください。', '/client/requests/new', labels.label_request ~ 'する') }}
+    {% endif %}
 </div>
-{% else %}
-<div class="text-center py-5">
-    <p class="text-muted">依頼はまだありません。</p>
-    <a href="/client/requests/new" class="btn btn-primary">新しく依頼を作成する</a>
-</div>
-{% endif %}
 {% endblock %}

@@ -78,6 +78,7 @@ ALERT_THRESHOLD_DANGER = 7    # 警告
 
 # 表示ラベル初期値（管理画面のシステム設定から上書き可能）
 DEFAULT_LABELS = {
+    'label_portal_name': '保守ポータル',
     'label_log': '保守ログ',
     'label_report': '作業報告',
     'label_next_plan': '次回予定',

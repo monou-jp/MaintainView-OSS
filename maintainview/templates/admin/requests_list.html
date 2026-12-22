@@ -1,90 +1,51 @@
 {% extends "layout.html" %}
-
-{% block title %}依頼受信箱 - 管理者画面{% endblock %}
-
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ labels.label_request }}受信箱{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-    <h1 class="h2">依頼受信箱</h1>
+{{ ui.page_header(labels.label_request ~ '受信箱', 'クライアントからの' ~ labels.label_request ~ '・問い合わせです。') }}
+
+{% set q_extra = ('&client_id=' ~ selected_client_id if selected_client_id else '') ~ ('&q=' ~ q|urlencode if q else '') %}
+<div class="tabs">
+    <a href="?{{ q_extra[1:] }}" class="{{ 'active' if not selected_status }}">すべて</a>
+    <a href="?status=new{{ q_extra }}" class="{{ 'active' if selected_status == 'new' }}">{{ labels.status_new }}{% if new_request_count %}<span class="count">{{ new_request_count }}</span>{% endif %}</a>
+    <a href="?status=in_progress{{ q_extra }}" class="{{ 'active' if selected_status == 'in_progress' }}">{{ labels.status_in_progress }}</a>
+    <a href="?status=done{{ q_extra }}" class="{{ 'active' if selected_status == 'done' }}">{{ labels.status_done }}</a>
 </div>
 
-<div class="card mb-4">
-    <div class="card-body">
-        <form action="/admin/requests" method="get" class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label small text-muted">状態</label>
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">すべて</option>
-                    <option value="new" {% if selected_status == 'new' %}selected{% endif %}>{{ labels.status_new }}</option>
-                    <option value="in_progress" {% if selected_status == 'in_progress' %}selected{% endif %}>{{ labels.status_in_progress }}</option>
-                    <option value="done" {% if selected_status == 'done' %}selected{% endif %}>{{ labels.status_done }}</option>
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small text-muted">クライアント</label>
-                <select name="client_id" class="form-select form-select-sm">
-                    <option value="">すべて</option>
-                    {% for client in clients %}
-                    <option value="{{ client.id }}" {% if selected_client_id == client.id|string %}selected{% endif %}>{{ client.display_name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label small text-muted">検索</label>
-                <input type="text" name="q" class="form-select form-select-sm" value="{{ q }}" placeholder="件名・内容">
-            </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-sm btn-secondary w-100">検索</button>
-            </div>
+<div class="card">
+    <div class="card-header">
+        <form action="/admin/requests" method="get" class="d-flex flex-wrap gap-2 flex-grow-1" role="search">
+            {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+            <select name="client_id" class="form-select form-select-sm" style="max-width: 220px;" aria-label="クライアントで絞り込み" data-autosubmit>
+                <option value="">すべてのクライアント</option>
+                {% for client in clients %}
+                <option value="{{ client.id }}" {% if selected_client_id == client.id|string %}selected{% endif %}>{{ client.display_name }}</option>
+                {% endfor %}
+            </select>
+            <input type="search" name="q" class="form-control form-control-sm" style="max-width: 260px;" value="{{ q }}" placeholder="件名・内容で検索" aria-label="件名・内容で検索">
+            <button type="submit" class="btn btn-sm btn-light"><i class="bi bi-search"></i>検索</button>
+            {% if selected_client_id or q %}<a href="/admin/requests{% if selected_status %}?status={{ selected_status }}{% endif %}" class="btn btn-sm btn-ghost">クリア</a>{% endif %}
         </form>
     </div>
-</div>
-
-<div class="table-responsive">
-    <table class="table table-hover align-middle bg-white">
-        <thead class="table-light">
-            <tr>
-                <th>状態</th>
-                <th>緊急度</th>
-                <th>クライアント</th>
-                <th>対象サイト</th>
-                <th>件名</th>
-                <th>最終更新</th>
-                <th>操作</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for req in requests %}
-            <tr>
-                <td>
-                    <span class="badge {% if req.status == 'new' %}bg-danger{% elif req.status == 'in_progress' %}bg-primary{% else %}bg-secondary{% endif %}">
-                        {% if req.status == 'new' %}{{ labels.status_new }}{% elif req.status == 'in_progress' %}{{ labels.status_in_progress }}{% else %}{{ labels.status_done }}{% endif %}
-                    </span>
-                </td>
-                <td>
-                    {% if req.priority == 'high' %}
-                    <span class="badge bg-warning text-dark">急ぎ</span>
-                    {% else %}
-                    <span class="text-muted small">通常</span>
-                    {% endif %}
-                </td>
-                <td>{{ req.client.display_name }}</td>
-                <td>{{ req.site.name if req.site else '全体' }}</td>
-                <td>
-                    <a href="/admin/requests/{{ req.id }}" class="text-decoration-none fw-bold">
-                        {{ req.subject }}
-                    </a>
-                </td>
-                <td><small>{{ format_date(req.updated_at) }}</small></td>
-                <td>
-                    <a href="/admin/requests/{{ req.id }}" class="btn btn-sm btn-outline-primary">詳細</a>
-                </td>
-            </tr>
-            {% else %}
-            <tr>
-                <td colspan="7" class="text-center py-4 text-muted">依頼は見つかりませんでした。</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    {% if requests %}
+    <div class="item-list">
+        {% for req in requests %}
+        <a href="/admin/requests/{{ req.id }}">
+            <span class="avatar {{ 'tone-danger' if req.status == 'new' else '' }}" aria-hidden="true"><i class="bi bi-chat-left-text"></i></span>
+            <span class="item-main">
+                <span class="d-flex gap-2 align-items-center flex-wrap mb-1">{{ ui.status_badge(req.status) }}{{ ui.priority_badge(req.priority) }}<span class="item-title text-truncate">{{ req.subject }}</span></span>
+                <span class="item-meta">
+                    <span><i class="bi bi-building"></i> {{ req.client.display_name }}</span>
+                    <span><i class="bi bi-globe2"></i> {{ req.site.name if req.site else '全体' }}</span>
+                    <span><i class="bi bi-chat"></i> {{ req.messages.count() }}</span>
+                </span>
+            </span>
+            <span class="item-aside small text-muted tabular">{{ format_datetime(req.updated_at) }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    {{ ui.empty_state('inbox', labels.label_request ~ 'はありません', '条件を変えてお試しください。' if (selected_status or selected_client_id or q) else None) }}
+    {% endif %}
 </div>
 {% endblock %}

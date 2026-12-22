@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block body %}
+{% if read_only_mode %}
+<div class="demo-banner"><i class="bi bi-info-circle"></i> デモモードで動作中のため、データの登録・変更はできません。</div>
+{% endif %}
+<main class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="app-brand-mark" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+            <h1>{{ labels.label_portal_name if labels else '保守ポータル' }}</h1>
+        </div>
+        {% for category, message in messages or [] %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+        <div class="auth-footer">Powered by MaintainView</div>
+    </div>
+</main>
+{% endblock %}

@@ -1,102 +1,87 @@
 {% extends "layout.html" %}
-{% block title %}サイト詳細 - {{ site.name }}{% endblock %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ site.name }}{% endblock %}
 {% block content %}
-<h2 class="mb-4">{{ site.name }} 詳細</h2>
+<nav aria-label="パンくずリスト"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/client/sites">サイト</a></li><li class="breadcrumb-item active" aria-current="page">{{ site.name }}</li></ol></nav>
+<div class="entity-header">
+    <span class="entity-icon tone-info"><i class="bi bi-globe2"></i></span>
+    <div class="flex-grow-1 min-w-0">
+        <h1>{{ site.name }}</h1>
+        {% if site.url %}<div class="entity-meta"><a href="{{ site.url|safe_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {{ site.url }}</a></div>{% endif %}
+    </div>
+    <div class="page-actions">
+        {% if app_settings.show_maintenance_log %}<a href="/client/sites/{{ site.id }}/logs" class="btn btn-light"><i class="bi bi-journal-text"></i>{{ labels.label_log }}</a>{% endif %}
+        {% if app_settings.show_requests %}<a href="/client/requests/new?site_id={{ site.id }}" class="btn btn-primary"><i class="bi bi-send"></i>このサイトについて{{ labels.label_request }}</a>{% endif %}
+    </div>
+</div>
 
-<div class="row">
-    <div class="col-md-7">
+<div class="row g-4">
+    <div class="col-lg-7">
+        {% set show_info = app_settings.show_contract_info or app_settings.show_renewal_date or app_settings.show_domain_expire or app_settings.show_ssl_expire %}
+        {% if show_info %}
         <div class="card mb-4">
-            <div class="card-header">サイト基本情報</div>
+            <div class="card-header"><h2><i class="bi bi-info-circle"></i>ご契約・期限</h2></div>
             <div class="card-body">
-                <table class="table table-borderless">
-                    <tr>
-                        <th style="width: 30%">URL</th>
-                        <td><a href="{{ site.url|safe_url }}" target="_blank" rel="noopener noreferrer">{{ site.url }}</a></td>
-                    </tr>
+                <dl class="dl-grid">
                     {% if app_settings.show_contract_info %}
-                    <tr>
-                        <th>{{ labels.label_contract_info }}</th>
-                        <td>{{ site.contract_type }} ({{ format_date(site.contract_start_date) }} 〜)</td>
-                    </tr>
+                    <dt>{{ labels.label_contract_info }}</dt>
+                    <dd>{{ site.contract_type or '—' }}{% if site.contract_start_date or site.contract_end_date %}<div class="small text-muted tabular">{{ format_date(site.contract_start_date) }} 〜 {{ format_date(site.contract_end_date) }}</div>{% endif %}</dd>
                     {% endif %}
-                    {% if app_settings.show_renewal_date %}
-                    <tr>
-                        <th>{{ labels.label_renewal_date }}</th>
-                        <td>{{ format_date(site.renewal_date) }}</td>
-                    </tr>
-                    {% endif %}
-                    {% if app_settings.show_domain_expire %}
-                    <tr>
-                        <th>{{ labels.label_domain_expire }}</th>
-                        <td><span class="badge bg-{{ get_alert_level(site.domain_expire_date) }}">{{ format_date(site.domain_expire_date) }}</span></td>
-                    </tr>
-                    {% endif %}
-                    {% if app_settings.show_ssl_expire %}
-                    <tr>
-                        <th>{{ labels.label_ssl_expire }}</th>
-                        <td><span class="badge bg-{{ get_alert_level(site.ssl_expire_date) }}">{{ format_date(site.ssl_expire_date) }}</span></td>
-                    </tr>
-                    {% endif %}
-                </table>
+                    {% if app_settings.show_renewal_date %}<dt>{{ labels.label_renewal_date }}</dt><dd>{{ format_date(site.renewal_date) or '—' }}</dd>{% endif %}
+                    {% if app_settings.show_domain_expire %}<dt>{{ labels.label_domain_expire }}</dt><dd>{{ ui.expiry(site.domain_expire_date) }}</dd>{% endif %}
+                    {% if app_settings.show_ssl_expire %}<dt>{{ labels.label_ssl_expire }}</dt><dd>{{ ui.expiry(site.ssl_expire_date) }}</dd>{% endif %}
+                </dl>
             </div>
         </div>
+        {% endif %}
 
+        {% if site.client_note %}
         <div class="card mb-4">
-            <div class="card-header">備考</div>
-            <div class="card-body">
-                <p>{{ site.client_note if site.client_note else "特になし" }}</p>
-            </div>
+            <div class="card-header"><h2><i class="bi bi-chat-square-text"></i>備考</h2></div>
+            <div class="card-body pre-wrap">{{ site.client_note }}</div>
         </div>
+        {% endif %}
+
+        {% if app_settings.show_notice %}
+        <div class="card">
+            <div class="card-header"><h2><i class="bi bi-megaphone"></i>{{ labels.label_next_plan }}・{{ labels.label_caution }}</h2></div>
+            {% if notices %}
+            {% for notice in notices %}
+            <div class="notice-item">
+                <div class="notice-title">{{ notice.title }}</div>
+                <div class="notice-body">{{ notice.body | nl2br }}</div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-inline">現在お知らせはありません。</div>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
-    <div class="col-md-5">
-        {% if app_settings.show_notice %}
-        <div class="card mb-4">
-            <div class="card-header">{{ labels.label_next_plan }} / {{ labels.label_caution }}</div>
-            <div class="card-body">
-                {% if notices %}
-                {% for notice in notices %}
-                <div class="mb-3 border-bottom pb-2">
-                    <h6 class="text-warning">{{ notice.title }}</h6>
-                    <p class="small mb-0 text-secondary">{{ notice.body | nl2br }}</p>
-                </div>
-                {% endfor %}
-                {% else %}
-                <p class="text-muted">特記事項はありません。</p>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-        
+    <div class="col-lg-5">
         {% if app_settings.show_files %}
-        <div class="card mb-4">
-            <div class="card-header">{{ labels.label_files }}（最新5件）</div>
-            <div class="card-body">
-                <ul class="list-group list-group-flush mb-3">
-                {% for file in files %}
-                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                    <div class="text-truncate" style="max-width: 80%;">
-                        <div class="fw-bold">{{ file.title }}</div>
-                        <small class="text-muted">{{ (file.size_bytes/1024)|round(1) }} KB / {{ file.created_at.strftime('%Y-%m-%d') }}</small>
-                    </div>
-                    <a href="/files/{{ generate_file_token(file.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">閲覧</a>
-                </li>
-                {% else %}
-                <li class="list-group-item px-0 text-muted">共有されたファイルはありません。</li>
-                {% endfor %}
-                </ul>
-                {% if files %}
-                <div class="text-end">
-                    <a href="/client/sites/{{ site.id }}/files" class="small">全ファイルを見る &raquo;</a>
-                </div>
-                {% endif %}
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="bi bi-folder2"></i>{{ labels.label_files }}</h2>
+                {% if files %}<a href="/client/sites/{{ site.id }}/files" class="card-link-more">すべて見る</a>{% endif %}
             </div>
-        </div>
-        {% endif %}
-
-        {% if app_settings.show_maintenance_log %}
-        <div class="d-grid">
-            <a href="/client/sites/{{ site.id }}/logs" class="btn btn-outline-info">このサイトの{{ labels.label_log }}を見る</a>
+            {% if files %}
+            <div class="item-list">
+                {% for file in files %}
+                <a href="/files/{{ generate_file_token(file.id) }}">
+                    <i class="bi {{ ui.file_icon(file.original_filename) }} fs-4 text-muted"></i>
+                    <span class="item-main">
+                        <span class="item-title d-block text-truncate">{{ file.title }}</span>
+                        <span class="item-meta"><span>{{ file.size_bytes|filesize }}</span><span>{{ format_date(file.created_at) }}</span></span>
+                    </span>
+                    <i class="bi bi-download text-muted"></i>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">共有されている資料はありません。</div>
+            {% endif %}
         </div>
         {% endif %}
     </div>

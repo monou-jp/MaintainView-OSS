@@ -1,0 +1,93 @@
+{# 共通 UI 部品。{% import "_macros.html" as ui with context %} で利用する #}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=None, crumbs=None) -%}
+<div class="page-header">
+    <div class="min-w-0">
+        {% if crumbs %}
+        <nav aria-label="パンくずリスト">
+            <ol class="breadcrumb">
+                {% for label, url in crumbs %}
+                <li class="breadcrumb-item"><a href="{{ url }}">{{ label }}</a></li>
+                {% endfor %}
+                <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+            </ol>
+        </nav>
+        {% endif %}
+        <h1>{{ title }}</h1>
+        {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% if status == 'new' %}<span class="badge-soft badge-dot tone-danger">{{ labels.status_new }}</span>
+{%- elif status == 'in_progress' %}<span class="badge-soft badge-dot tone-primary">{{ labels.status_in_progress }}</span>
+{%- else %}<span class="badge-soft badge-dot tone-neutral">{{ labels.status_done }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro priority_badge(priority) -%}
+{% if priority == 'high' %}<span class="badge-soft tone-warning"><i class="bi bi-lightning-charge-fill"></i>急ぎ</span>{% endif %}
+{%- endmacro %}
+
+{% macro active_badge(active, on='有効', off='停止中') -%}
+{% if active %}<span class="badge-soft badge-dot tone-success">{{ on }}</span>{% else %}<span class="badge-soft badge-dot tone-neutral">{{ off }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro visibility_badge(visible) -%}
+{% if visible %}<span class="badge-soft tone-info"><i class="bi bi-eye"></i>公開</span>{% else %}<span class="badge-soft tone-neutral"><i class="bi bi-eye-slash"></i>非公開</span>{% endif %}
+{%- endmacro %}
+
+{# 期限の表示: 日付 + 残り日数（色付き） #}
+{% macro expiry(date, compact=False) -%}
+{% if date %}
+{%- set level = get_alert_level(date) %}{% set d = days_until(date) -%}
+<span class="expiry {{ level }}">
+    <span class="date">{{ format_date(date) }}</span>
+    {%- if not compact or level != 'success' %}
+    <span class="rel">{% if d < 0 %}<i class="bi bi-exclamation-octagon-fill"></i> {{ -d }}日超過{% elif d == 0 %}<i class="bi bi-exclamation-octagon-fill"></i> 本日まで{% elif level == 'success' %}あと{{ d }}日{% else %}<i class="bi bi-exclamation-triangle-fill"></i> あと{{ d }}日{% endif %}</span>
+    {%- endif %}
+</span>
+{%- else %}<span class="text-muted small">未設定</span>{% endif %}
+{%- endmacro %}
+
+{% macro empty_state(icon, title, text=None, url=None, action=None) -%}
+<div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-{{ icon }}"></i></div>
+    <div class="empty-title">{{ title }}</div>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {% if url %}<a href="{{ url }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i>{{ action }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro post_button(action, label, icon=None, cls='btn btn-sm btn-light', confirm=None, title=None) -%}
+<form action="{{ action }}" method="post" class="d-inline"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+    {{ csrf() }}
+    <button type="submit" class="{{ cls }}"{% if title %} title="{{ title }}" aria-label="{{ title }}"{% endif %}>{% if icon %}<i class="bi bi-{{ icon }}"></i>{% endif %}{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{% macro month_nav(selected_month, prev_month, next_month) -%}
+<div class="month-nav" role="group" aria-label="表示月">
+    <a href="?month={{ prev_month }}" class="btn btn-sm btn-ghost btn-icon" title="前月" aria-label="前月"><i class="bi bi-chevron-left"></i></a>
+    <span class="label">{{ selected_month[:4] }}年{{ selected_month[5:7]|int }}月</span>
+    <a href="?month={{ next_month }}" class="btn btn-sm btn-ghost btn-icon" title="次月" aria-label="次月"><i class="bi bi-chevron-right"></i></a>
+</div>
+{%- endmacro %}
+
+{% macro file_icon(filename) -%}
+{%- set ext = (filename or '').rsplit('.', 1)[-1]|lower -%}
+{%- if ext == 'pdf' %}bi-file-earmark-pdf{% elif ext in ('png', 'jpg', 'jpeg', 'gif') %}bi-file-earmark-image{% elif ext in ('xlsx', 'csv') %}bi-file-earmark-spreadsheet{% elif ext == 'docx' %}bi-file-earmark-word{% elif ext == 'pptx' %}bi-file-earmark-slides{% elif ext == 'zip' %}bi-file-earmark-zip{% else %}bi-file-earmark-text{% endif -%}
+{%- endmacro %}
+
+{% macro attachment(f) -%}
+<a href="/files/{{ generate_file_token(f.id) }}" class="attachment"><i class="bi {{ file_icon(f.original_filename) }}"></i>{{ f.title }}<span class="text-muted fw-normal">{{ f.size_bytes|filesize }}</span></a>
+{%- endmacro %}
+
+{% macro req(optional=False) -%}
+{% if optional %}<span class="opt">任意</span>{% else %}<span class="req" title="必須">*</span>{% endif %}
+{%- endmacro %}
