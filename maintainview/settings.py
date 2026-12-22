@@ -39,6 +39,9 @@ DEBUG = False
 READ_ONLY_MODE = False
 
 # 読み取り専用モードのログイン画面に表示するデモアカウント
+# 読み取り専用モードの案内帯に表示する「システム詳細」のリンク先（空にすると非表示）
+DEMO_INFO_URL = 'https://monou.jp'
+
 DEMO_ACCOUNTS = [
     ('管理者', 'admin@example.com', 'admin123'),
     ('クライアント', 'client@example.com', 'client123'),

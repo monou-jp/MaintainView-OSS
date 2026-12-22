@@ -11,7 +11,7 @@
             <p class="text-muted small mb-1">エラー 403</p>
             {% if read_only_mode and 'Read-only' in (error_message or '') %}
             <h2 class="h4">読み取り専用（デモモード）のため変更できません</h2>
-            <p class="text-muted">このサイトはデモ用のため、データの登録・更新・削除はできません。</p>
+            <p class="text-muted">このサイトはデモ用のため、データの登録・更新・削除はできません。{% if mv_settings.DEMO_INFO_URL %}<br>システムの詳細は <a href="{{ mv_settings.DEMO_INFO_URL|safe_url }}" target="_blank" rel="noopener">{{ mv_settings.DEMO_INFO_URL }}</a> をご覧ください。{% endif %}</p>
             {% elif 'CSRF' in (error_message or '') %}
             <h2 class="h4">ページの有効期限が切れました</h2>
             <p class="text-muted">ページを開いてから時間が経ったか、ブラウザの「戻る」で表示したページから送信された可能性があります。ページを再読み込みしてから、もう一度操作してください。</p>

@@ -152,6 +152,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: .01em; }
 .dropdown-item .bi { margin-right: .5rem; color: var(--mv-muted); }
 
 .demo-banner { background: var(--mv-warning-soft); color: #6b4300; text-align: center; font-size: .8125rem; padding: .4rem 1rem; border-bottom: 1px solid #f3dfb5; }
+.demo-banner a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* ---------- Page header ---------- */
 .page-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1.25rem; }

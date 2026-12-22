@@ -35,7 +35,8 @@ def _configure_templates():
         'filters': {'nl2br': nl2br, 'safe_url': safe_url, 'filesize': filesize},
         'globals': {'format_date': format_date, 'format_datetime': format_datetime,
                     'get_alert_level': get_alert_level, 'days_until': days_until,
-                    'app_version': __version__, 'asset_version': _asset_version()},
+                    'app_version': __version__, 'asset_version': _asset_version(),
+                    'mv_settings': settings},
     }
 
 

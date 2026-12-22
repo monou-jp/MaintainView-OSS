@@ -9,7 +9,7 @@
 
 {% block body %}
 {% if read_only_mode %}
-<div class="demo-banner"><i class="bi bi-info-circle"></i> デモモードで動作中のため、データの登録・変更はできません。</div>
+<div class="demo-banner"><i class="bi bi-info-circle"></i> デモモードのため書き込みできません。{% if mv_settings.DEMO_INFO_URL %}システム詳細はこちら（<a href="{{ mv_settings.DEMO_INFO_URL|safe_url }}" target="_blank" rel="noopener">{{ mv_settings.DEMO_INFO_URL }}</a>）{% endif %}</div>
 {% endif %}
 
 <header class="app-topbar">

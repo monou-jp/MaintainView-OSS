@@ -64,3 +64,16 @@ def test_read_only_mode_blocks_model_create():
         assert "Database is in read-only mode" in str(excinfo.value)
     finally:
         settings.READ_ONLY_MODE = False
+
+
+def test_read_only_banner_links_to_info_url(test_app, admin_user):
+    settings.READ_ONLY_MODE = True
+    try:
+        res = test_app.get('/login')
+        assert 'デモモードのため書き込みできません' in res.text
+        assert 'href="https://monou.jp"' in res.text
+        settings.DEMO_INFO_URL = ''
+        assert 'href="https://monou.jp"' not in test_app.get('/login').text
+    finally:
+        settings.READ_ONLY_MODE = False
+        settings.DEMO_INFO_URL = 'https://monou.jp'

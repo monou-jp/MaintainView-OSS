@@ -18,6 +18,8 @@ local_settings.py は Git 管理対象外です。
 
 # デモサイト用の読み取り専用モード
 # READ_ONLY_MODE = False
+# 読み取り専用モードの案内帯に表示するリンク（空文字で非表示）
+# DEMO_INFO_URL = 'https://monou.jp'
 
 # HTTPS で運用している場合は True を推奨（None は自動判定）
 # SESSION_COOKIE_SECURE = True
