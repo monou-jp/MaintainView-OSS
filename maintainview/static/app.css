@@ -341,6 +341,7 @@ tr[data-href] { cursor: pointer; }
 .report-kpi { border: 1px solid var(--mv-border); border-radius: var(--mv-radius-sm); padding: 1rem; text-align: center; height: 100%; }
 .report-kpi .num { font-size: 2rem; font-weight: 800; color: var(--mv-primary); line-height: 1.1; }
 .report-table td, .report-table th { font-size: .8125rem; }
+.report-table > tbody td { vertical-align: top; }
 .month-nav { display: inline-flex; align-items: center; gap: .25rem; background: var(--mv-surface); border: 1px solid var(--mv-border); border-radius: var(--mv-radius-sm); padding: .2rem; }
 .month-nav .label { font-weight: 700; padding: 0 .75rem; font-variant-numeric: tabular-nums; min-width: 8rem; text-align: center; }
 @media (max-width: 575.98px) { .report-paper { padding: 1.25rem; } }
